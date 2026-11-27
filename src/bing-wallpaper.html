@@ -1,0 +1,115 @@
+<include src="layout-plain.html">
+  <template name="head">
+    <title th:text="|${pageTitle} - ${site.title}|">Bing 每日一图</title>
+  </template>
+
+  <div class="bing-page">
+    <header class="page-hero">
+      <p class="page-hero-eyebrow">BING WALLPAPER</p>
+      <div class="page-hero-main">
+        <h1 class="page-heading" th:text="${pageTitle}">Bing 每日一图</h1>
+      </div>
+      <p class="page-hero-subtitle">
+        必应每日壁纸档案 · 全参数收录 · 官方多分辨率下载
+        <span class="bing-count" th:if="${total > 0}" th:text="|共 ${total} 张|">共 0 张</span>
+      </p>
+    </header>
+
+    <!-- 今日一图 -->
+    <section class="bing-spot" th:if="${today != null}">
+      <a
+        class="bing-spot-media"
+        th:href="${today.bing_url}"
+        target="_blank"
+        rel="noopener noreferrer"
+        th:title="|查看 ${today.date} 官方原图|"
+      >
+        <img
+          th:src="${today.formats['1920x1080'] != null ? today.formats['1920x1080'] : today.url}"
+          th:alt="${today.title}"
+        />
+        <span class="bing-spot-badge">今日一图</span>
+      </a>
+      <div class="bing-spot-body">
+        <p class="bing-spot-date" th:text="${today.date}">2026-01-01</p>
+        <h2 class="bing-spot-title" th:text="${today.title}">壁纸标题</h2>
+        <p class="bing-spot-sub" th:if="${today.subtitle != ''}" th:text="${today.subtitle}">拍摄地点</p>
+        <p
+          class="bing-spot-desc"
+          th:if="${today.description != ''}"
+          th:text="${#strings.abbreviate(today.description, 160)}"
+        >
+          壁纸故事
+        </p>
+        <p class="bing-spot-copy" th:if="${today.copyright != ''}" th:text="${today.copyright}">版权信息</p>
+        <div class="bing-spot-actions">
+          <a class="bing-btn" th:href="${today.bing_url}" target="_blank" rel="noopener noreferrer">必应原图</a>
+          <a class="bing-btn bing-btn-ghost" th:href="${today.url}" th:download="|bing-${today.date}.jpg|">
+            下载 1080P
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 年份筛选 -->
+    <nav class="photo-group-bar bing-years" th:if="${not #lists.isEmpty(years)}" aria-label="按年份筛选">
+      <a
+        th:each="y : ${years}"
+        class="photo-group"
+        th:classappend="${y.year == year} ? 'active'"
+        th:href="@{${'/' + routePath}(year=${y.year})}"
+      >
+        <span th:text="${y.year}">2026</span>
+        <span class="photo-group-count" th:text="${y.count}">0</span>
+      </a>
+    </nav>
+
+    <p class="bing-empty" th:if="${#lists.isEmpty(wallpapers)}">
+      暂无壁纸数据，请在后台「插件 → Bing 每日一图」中抓取今日壁纸或导入历史数据。
+    </p>
+
+    <!-- 壁纸网格 -->
+    <div class="bing-grid" th:if="${not #lists.isEmpty(wallpapers)}">
+      <article class="bing-card" th:each="w : ${wallpapers}">
+        <a
+          class="bing-card-media"
+          th:href="${w.bing_url}"
+          target="_blank"
+          rel="noopener noreferrer"
+          th:title="|查看 ${w.date} 官方原图|"
+        >
+          <img
+            th:src="${w.formats['1366x768'] != null ? w.formats['1366x768'] : w.url}"
+            th:alt="${w.title}"
+            loading="lazy"
+          />
+          <span class="bing-card-date" th:text="${w.date}">2026-01-01</span>
+          <span class="bing-card-today" th:if="${today != null and today.date == w.date}">今日</span>
+        </a>
+        <div class="bing-card-body">
+          <h3 class="bing-card-title" th:text="${w.title}">壁纸标题</h3>
+          <p class="bing-card-sub" th:if="${w.subtitle != ''}" th:text="${w.subtitle}">拍摄地点</p>
+          <details class="bing-details" th:if="${w.description != ''}">
+            <summary>故事详情</summary>
+            <p th:text="${w.description}">壁纸故事</p>
+          </details>
+          <details class="bing-details" th:if="${w.copyright != ''}">
+            <summary>版权信息</summary>
+            <p th:text="${w.copyright}">版权</p>
+          </details>
+          <div class="bing-card-actions">
+            <a th:href="${w.bing_url}" target="_blank" rel="noopener noreferrer">原图</a>
+            <a th:href="${w.url}" th:download="|bing-${w.date}.jpg|">1080P</a>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- 分页 -->
+    <nav class="pagination bing-pager" th:if="${totalPages > 1}">
+      <a th:if="${page > 1}" th:href="@{${'/' + routePath}(year=${year},page=${page - 1})}">上一页</a>
+      <span th:text="|第 ${page} / ${totalPages} 页 · 本年 ${yearTotal} 张|">第 1 / 1 页</span>
+      <a th:if="${page < totalPages}" th:href="@{${'/' + routePath}(year=${year},page=${page + 1})}">下一页</a>
+    </nav>
+  </div>
+</include>

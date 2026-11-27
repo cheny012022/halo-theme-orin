@@ -1,0 +1,78 @@
+<footer class="site-footer">
+  <div class="footer-main">
+    <div class="footer-side">
+      <p class="footer-line footer-copy" th:with="copyright = ${theme.config.footer?.copyright}">
+        <span th:if="${not #strings.isEmpty(copyright)}" th:text="${copyright}"></span>
+        <th:block th:each="link : ${theme.config.footer?.links}">
+          <span class="footer-sep">/</span>
+          <a th:href="@{${link.url}}" th:text="${link.name}"></a>
+        </th:block>
+      </p>
+      <div
+        class="footer-line footer-status"
+        th:if="${(theme.config.footer?.statuses != null and not #lists.isEmpty(theme.config.footer.statuses)) or (theme.config.footer?.status_text != null and not #strings.isEmpty(theme.config.footer.status_text))}"
+      >
+        <th:block th:if="${theme.config.footer?.statuses != null and not #lists.isEmpty(theme.config.footer.statuses)}">
+          <th:block th:each="entry, entryStat : ${theme.config.footer.statuses}">
+            <th:block th:if="${not (#strings.isEmpty(entry.html_code) and #strings.isEmpty(entry.name))}">
+              <a
+                th:if="${not #strings.isEmpty(entry.url)}"
+                th:href="@{${entry.url}}"
+              >
+                <th:block th:if="${not #strings.isEmpty(entry.html_code)}" th:utext="${entry.html_code}" />
+                <th:block th:if="${#strings.isEmpty(entry.html_code)}" th:text="${entry.name}" />
+              </a>
+              <th:block th:if="${#strings.isEmpty(entry.url)}">
+                <th:block th:if="${not #strings.isEmpty(entry.html_code)}" th:utext="${entry.html_code}" />
+                <th:block th:if="${#strings.isEmpty(entry.html_code)}" th:text="${entry.name}" />
+              </th:block>
+              <span class="footer-sep" th:if="${not entryStat.last}"> / </span>
+            </th:block>
+          </th:block>
+        </th:block>
+
+        <th:block th:if="${(theme.config.footer?.statuses == null or #lists.isEmpty(theme.config.footer.statuses)) and not #strings.isEmpty(theme.config.footer?.status_text)}">
+          <a
+            th:if="${not #strings.isEmpty(theme.config.footer?.status_url)}"
+            th:href="@{${theme.config.footer.status_url}}"
+            th:utext="${theme.config.footer.status_text}"
+          ></a>
+          <span
+            th:if="${#strings.isEmpty(theme.config.footer?.status_url)}"
+            th:utext="${theme.config.footer.status_text}"
+          ></span>
+        </th:block>
+      </div>
+    </div>
+
+    <div class="footer-side footer-side-right">
+      <p class="footer-line footer-icp" th:if="${not #strings.isEmpty(theme.config.footer?.icp) or not #strings.isEmpty(theme.config.footer?.police_icp)}">
+        <th:block th:if="${not #strings.isEmpty(theme.config.footer?.icp)}">
+          <a
+            th:href="${theme.config.footer?.icp_url ?: 'https://beian.miit.gov.cn'}"
+            target="_blank"
+            rel="noopener"
+            th:text="${theme.config.footer?.icp}"
+          ></a>
+        </th:block>
+        <th:block th:if="${not #strings.isEmpty(theme.config.footer?.icp) and not #strings.isEmpty(theme.config.footer?.police_icp)}">
+          <span class="footer-sep">/</span>
+        </th:block>
+        <th:block th:if="${not #strings.isEmpty(theme.config.footer?.police_icp)}">
+          <a
+            th:href="${theme.config.footer?.police_icp_url ?: 'https://beian.mps.gov.cn'}"
+            target="_blank"
+            rel="noopener"
+            th:text="${theme.config.footer?.police_icp}"
+          ></a>
+        </th:block>
+      </p>
+      <p class="footer-line footer-powered">
+        Powered by <a href="https://halo.run" target="_blank" rel="noopener">Halo</a>
+        <span>&amp;</span>
+        <span>Orin</span>
+      </p>
+    </div>
+  </div>
+  <halo:footer />
+</footer>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html
+  lang="zh-CN"
+  xmlns:th="http://www.thymeleaf.org"
+  th:classappend="${theme.config.home?.background_enabled != false and !#strings.isEmpty(theme.config.home?.background_image)} ? 'has-home-bg' : ''"
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <slot name="head">
+      <title th:text="${site.title}">Site Title</title>
+    </slot>
+    <style
+      th:if="${theme.config.home?.background_enabled != false and !#strings.isEmpty(theme.config.home?.background_image)}"
+      th:inline="css"
+    >
+      html.has-home-bg {
+        --home-bg-image: url([[${theme.config.home.background_image}]]);
+      }
+    </style>
+    <script type="module" src="./js/main.ts"></script>
+  </head>
+  <body th:classappend="${theme.config.post_list?.layout == 'horizontal' ? 'post-layout-horizontal' : ''}">
+    <div class="page">
+      <span class="corner corner-tl"></span>
+      <span class="corner corner-tr"></span>
+      <span class="corner corner-bl"></span>
+      <span class="corner corner-br"></span>
+
+      <include src="partials/site-header.html"></include>
+
+      <div
+        class="site-body"
+        th:classappend="${_templateId == 'index' ? '' : 'site-body-nosidebar'}"
+      >
+        <aside
+          class="profile"
+          th:if="${_templateId == 'index'}"
+          th:with="avatar = ${theme.config.sidebar?.avatar ?: site.logo},
+                   name = ${theme.config.sidebar?.author_name ?: site.title},
+                   bio = ${theme.config.sidebar?.author_bio ?: (site.subtitle ?: '')},
+                   sign = ${theme.config.sidebar?.tagline ?: (site.subtitle ?: '')},
+                   socialLinks = ${theme.config.sidebar?.social_links}"
+        >
+          <div class="avatar-frame">
+            <img
+              th:if="${not #strings.isEmpty(avatar)}"
+              class="avatar"
+              th:src="${avatar}"
+              th:alt="${name}"
+            />
+            <div
+              th:if="${#strings.isEmpty(avatar)}"
+              class="avatar avatar-fallback"
+              th:text="${#strings.substring(name, 0, 1)}"
+            ></div>
+          </div>
+          <h1 class="profile-name" th:text="${name}"></h1>
+          <p class="profile-bio" th:if="${not #strings.isEmpty(bio)}" th:text="${bio}"></p>
+          <div class="ornament"><span>❖</span></div>
+
+          <nav class="profile-social" th:if="${not #lists.isEmpty(socialLinks)}">
+            <a
+              class="social-icon"
+              th:each="link : ${socialLinks}"
+              th:with="url = ${link.url}"
+              th:href="${url}"
+              th:target="${url != null and (url.startsWith('http://') or url.startsWith('https://'))} ? '_blank' : null"
+              th:rel="${url != null and (url.startsWith('http://') or url.startsWith('https://'))} ? 'noopener' : null"
+              th:title="${link.name}"
+              th:attr="aria-label=${link.name}"
+            >
+              <th:block th:if="${not #strings.isEmpty(link.svg_code)}" th:utext="${link.svg_code}" />
+              <svg th:if="${#strings.isEmpty(link.svg_code)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M9 12h6M12 9v6" />
+              </svg>
+            </a>
+          </nav>
+
+          <th:block th:with="widgets = ${theme.config.sidebar?.widgets}">
+            <div class="side-widgets" th:if="${not #lists.isEmpty(widgets)}">
+              <th:block th:each="widget : ${widgets}">
+                <include src="partials/widget-hitokoto.html"></include>
+                <include src="partials/widget-popular-posts.html"></include>
+                <include src="partials/widget-tags.html"></include>
+                <include src="partials/widget-stats.html"></include>
+              </th:block>
+            </div>
+          </th:block>
+        </aside>
+
+        <main class="site-main">
+          <slot />
+        </main>
+      </div>
+
+      <include src="partials/site-footer.html"></include>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,196 @@
+<include src="layout-plain.html">
+  <template name="head">
+    <title th:text="|${singlePage.spec.title} - ${site.title}|">关于</title>
+  </template>
+
+  <div
+    class="about-page"
+    th:with="allPosts = ${postFinder.listAll()},
+             allCategories = ${categoryFinder.listAll()},
+             allTags = ${tagFinder.listAll()},
+             authorName = ${theme.config.sidebar?.author_name ?: site.title},
+             email = ${theme.config.about?.email},
+             github = ${theme.config.about?.github}"
+  >
+    <header class="about-hero">
+      <span
+        class="about-watermark"
+        aria-hidden="true"
+        th:text="${not #strings.isEmpty(theme.config.about?.watermark) ? theme.config.about.watermark : #strings.substring(site.title, 0, 1)}"
+      ></span>
+      <h1 class="about-title" th:text="${singlePage.spec.title}">关于</h1>
+      <p
+        class="about-subtitle"
+        th:text="${theme.config.about?.subtitle ?: '记录热爱，书写时间，也认真地生活'}"
+      ></p>
+      <div class="about-ornament" aria-hidden="true"><span>❖</span></div>
+    </header>
+
+    <section class="about-manifesto">
+      <div class="about-manifesto-head">
+        <h2 th:text="${site.title}"></h2>
+        <ul class="about-tags">
+          <li
+            th:each="item : ${(theme.config.about?.tags ?: '独立博客,生活记录,技术笔记,随笔写作').split(',')}"
+            th:text="${#strings.trim(item)}"
+          ></li>
+        </ul>
+      </div>
+      <p
+        class="about-manifesto-text"
+        th:text="${theme.config.about?.intro_text ?: '以文字记录生活，以镜头定格瞬间。这里收纳日常片段、技术笔记与路上的所见，愿每一次翻读，都能回到当时的心境。'}"
+      ></p>
+    </section>
+
+    <div class="about-columns">
+      <section class="about-note">
+        <h3 class="about-note-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"></path>
+            <path d="M4 21a8 8 0 0 1 16 0"></path>
+          </svg>
+          <span th:text="|关于${authorName}|"></span>
+        </h3>
+        <p
+          class="about-note-text"
+          th:text="${theme.config.sidebar?.author_bio ?: '还没有填写简介。'}"
+        ></p>
+        <p
+          class="about-note-sign"
+          th:text="${theme.config.about?.author_sign ?: '——— 谢谢你来读我的故事。'}"
+        ></p>
+      </section>
+
+      <section class="about-index">
+        <h3 class="about-note-title">站点数据</h3>
+        <dl>
+          <div>
+            <dt>文章</dt>
+            <dd th:text="${#lists.size(allPosts)}">0</dd>
+          </div>
+          <div>
+            <dt>分类</dt>
+            <dd th:text="${#lists.size(allCategories)}">0</dd>
+          </div>
+          <div>
+            <dt>标签</dt>
+            <dd th:text="${#lists.size(allTags)}">0</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+
+    <section
+      class="about-decade"
+      th:with="
+               startText = ${theme.config.about?.ten_year_start ?: '2025-08-01'},
+               targetText = ${theme.config.about?.ten_year_target ?: '2035-08-01'},
+               today = ${T(java.time.LocalDate).now()},
+               start = ${T(java.time.LocalDate).parse(startText)},
+               target = ${T(java.time.LocalDate).parse(targetText)},
+               totalDays = ${start.until(target, T(java.time.temporal.ChronoUnit).DAYS)},
+               elapsedDays = ${start.until(today, T(java.time.temporal.ChronoUnit).DAYS)},
+               rawProgress = ${totalDays > 0 ? (elapsedDays * 100.0 / totalDays) : 0},
+               progress = ${rawProgress < 0 ? 0 : (rawProgress > 100 ? 100 : #numbers.formatDecimal(rawProgress, 1, 0))}"
+    >
+      <h2 class="about-section-title">十年之约</h2>
+      <p class="about-decade-lead">不忘初心，持续记录，坚持分享。</p>
+
+      <div class="decade-track">
+        <div class="decade-line">
+          <span th:style="|width:${progress}%|"></span>
+        </div>
+        <div class="decade-labels">
+          <div class="decade-label">
+            <b
+              th:text="|启程 ${#strings.length(startText) >= 4 ? #strings.substring(startText, 0, 4) : startText}|"
+            ></b>
+            <span th:text="${startText}"></span>
+          </div>
+          <div class="decade-label is-end">
+            <b
+              th:text="${#strings.length(targetText) >= 4 ? #strings.substring(targetText, 0, 4) : targetText}"
+            ></b>
+            <span th:text="${targetText}"></span>
+          </div>
+        </div>
+        <p class="decade-percent">
+          <em th:text="|${progress}%|"></em>
+          已走过
+        </p>
+      </div>
+
+      <p class="about-decade-quote">“ 认真记录的每一天，都是最好的投资。 ”</p>
+    </section>
+
+    <section
+      class="about-history"
+      th:if="${not #strings.isEmpty(theme.config.about?.history ?: '2026-11-26 | 站点开张，开始记录。')}"
+    >
+      <h2 class="about-section-title">建站历程</h2>
+      <ol class="history-list">
+        <th:block
+          th:each="line : ${(theme.config.about?.history ?: '2026-11-26 | 站点开张，开始记录。').split('\n')}"
+        >
+          <li th:if="${#strings.contains(line, '|')}">
+            <time th:text="${#strings.trim(#strings.substringBefore(line, '|'))}"></time>
+            <p th:text="${#strings.trim(#strings.substringAfter(line, '|'))}"></p>
+          </li>
+        </th:block>
+      </ol>
+    </section>
+
+    <section
+      class="about-content"
+      th:if="${not #strings.isEmpty(singlePage.content.content)
+               and not #strings.isEmpty(singlePage.content.content.replaceAll('<[^>]*>', '').trim())}"
+    >
+      <div class="article-content" th:utext="${singlePage.content.content}"></div>
+    </section>
+
+    <section class="about-contact">
+      <h2 class="about-section-title">联系与足迹</h2>
+      <ul>
+        <li th:if="${not #strings.isEmpty(email)}">
+          <a th:href="|mailto:${email}|">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 6h18v12H3z"></path>
+              <path d="m3 7 9 6 9-6"></path>
+            </svg>
+            <b>邮箱</b>
+            <span th:text="${email}"></span>
+          </a>
+        </li>
+        <li>
+          <a th:href="@{/rss.xml}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 11a9 9 0 0 1 9 9"></path>
+              <path d="M4 4a16 16 0 0 1 16 16"></path>
+              <circle cx="5" cy="19" r="1"></circle>
+            </svg>
+            <b>RSS</b>
+            <span>订阅更新</span>
+          </a>
+        </li>
+        <li th:if="${not #strings.isEmpty(github)}">
+          <a th:href="${github}" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m9 8-4 4 4 4"></path>
+              <path d="m15 8 4 4-4 4"></path>
+            </svg>
+            <b>GitHub</b>
+            <span>开源项目</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <div class="comment-area" th:if="${haloCommentEnabled}">
+      <halo:comment
+        group="content.halo.run"
+        kind="SinglePage"
+        th:attr="name=${singlePage.metadata.name}"
+      />
+    </div>
+  </div>
+</include>

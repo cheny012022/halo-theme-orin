@@ -1,0 +1,21 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${tag.spec.displayName} - ${site.title}|">Tag Archive</title>
+  </template>
+
+  <header class="page-hero">
+    <p class="page-hero-eyebrow">TAG</p>
+    <div class="page-hero-main">
+      <h1 class="page-heading" th:text="${tag.spec.displayName}"></h1>
+    </div>
+    <p class="page-hero-subtitle" th:text="|共 ${tag.postCount} 篇|"></p>
+  </header>
+
+  <ul class="post-stream">
+    <include src="post-card.html"></include>
+  </ul>
+
+  <p class="empty" th:if="${#lists.isEmpty(posts.items)}">该标签下暂无文章。</p>
+
+  <include src="pagination.html"></include>
+</include>

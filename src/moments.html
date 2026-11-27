@@ -1,0 +1,48 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${title} - ${site.title}|">Moments</title>
+  </template>
+
+  <header class="page-hero">
+    <p class="page-hero-eyebrow">MOMENTS</p>
+    <div class="page-hero-main">
+      <h1 class="page-heading" th:text="${title}">瞬间</h1>
+      <div class="page-hero-tools">
+        <nav class="moment-filter-bar" th:if="${not #lists.isEmpty(tags)}">
+          <a
+            class="moment-filter"
+            th:classappend="${param.tag == null ? 'active' : ''}"
+            th:href="@{/moments}"
+          >
+            全部
+          </a>
+          <a
+            class="moment-filter"
+            th:each="tag : ${tags}"
+            th:classappend="${#lists.contains(param.tag, tag.name) ? 'active' : ''}"
+            th:href="@{/moments(tag=${tag.name})}"
+          >
+            <span th:text="${tag.name}"></span>
+            <span class="filter-count" th:text="${tag.momentCount}"></span>
+          </a>
+        </nav>
+        <span class="page-hero-count"><span th:text="${moments.total}">0</span> 条瞬间</span>
+      </div>
+    </div>
+    <p class="page-hero-subtitle">随手记下的片段与光影。</p>
+  </header>
+
+  <ul class="moment-list">
+    <th:block th:each="moment : ${moments.items}" th:with="showCommentsInline = true">
+      <include src="partials/moment-card.html"></include>
+    </th:block>
+  </ul>
+
+  <p class="empty" th:if="${#lists.isEmpty(moments.items)}">还没有发布瞬间。</p>
+
+  <nav class="pagination" th:if="${moments.hasPrevious() || moments.hasNext()}">
+    <a th:if="${moments.hasPrevious()}" th:href="@{${moments.prevUrl}}">← 上一页</a>
+    <span class="page-info" th:text="|${moments.page} / ${moments.totalPages}|"></span>
+    <a th:if="${moments.hasNext()}" th:href="@{${moments.nextUrl}}">下一页 →</a>
+  </nav>
+</include>

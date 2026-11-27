@@ -1,0 +1,87 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${title} - ${site.title}|">照片</title>
+  </template>
+
+  <div
+    class="photo-detail"
+    th:with="shotAt = ${photo.exif?.dateTimeOriginal}"
+  >
+    <div class="photo-detail-top">
+      <a class="photo-back" th:href="@{${backUrl}}">← 返回图库</a>
+      <span class="photo-position" th:if="${total > 0}" th:text="|第 ${position} / ${total} 张|"></span>
+    </div>
+
+    <figure class="photo-detail-frame">
+      <img
+        th:src="${photo.spec.url}"
+        th:alt="${photo.spec.displayName}"
+      />
+    </figure>
+
+    <div class="photo-caption">
+      <p class="photo-eyebrow">PHOTO · 图库</p>
+      <h1 class="photo-title" th:text="${photo.spec.displayName ?: title}">照片</h1>
+
+      <div class="photo-caption-meta">
+        <span class="photo-date">
+          <time
+            th:if="${shotAt != null}"
+            th:text="${#temporals.format(shotAt, 'yyyy.MM.dd HH:mm')}"
+          ></time>
+          <time
+            th:if="${shotAt == null and photo.metadata.creationTimestamp != null}"
+            th:text="${#temporals.format(photo.metadata.creationTimestamp, 'yyyy.MM.dd')}"
+          ></time>
+        </span>
+        <span class="photo-caption-position" th:if="${total > 0}" th:text="|第 ${position} / ${total} 张|"></span>
+      </div>
+
+      <p
+        class="photo-description"
+        th:if="${not #strings.isEmpty(photo.spec.description)}"
+        th:text="${photo.spec.description}"
+      ></p>
+      <div class="photo-tags" th:if="${not #lists.isEmpty(photo.spec.tags)}">
+        <span th:each="tag : ${photo.spec.tags}" th:text="|# ${tag}|"></span>
+      </div>
+
+      <div class="photo-pager" th:if="${prev != null or next != null}">
+        <a
+          class="photo-pager-item"
+          th:if="${prev != null}"
+          th:href="@{${photoUrl.detail(prev)}}"
+        >
+          <span class="photo-pager-label">〈 上一张</span>
+          <span class="photo-pager-name" th:text="${prev.spec.displayName}"></span>
+        </a>
+        <a
+          class="photo-pager-item photo-pager-item--next"
+          th:if="${next != null}"
+          th:href="@{${photoUrl.detail(next)}}"
+        >
+          <span class="photo-pager-label">下一张 〉</span>
+          <span class="photo-pager-name" th:text="${next.spec.displayName}"></span>
+        </a>
+      </div>
+    </div>
+
+    <section class="photo-nearby" th:if="${not #lists.isEmpty(neighbors)}">
+      <h2 class="photo-nearby-title">附近照片 <span>NEARBY</span></h2>
+      <div class="photo-strip">
+        <a
+          class="photo-strip-item"
+          th:each="item : ${neighbors}"
+          th:classappend="${item.metadata.name == photo.metadata.name ? 'is-current' : ''}"
+          th:href="@{${photoUrl.detail(item)}}"
+        >
+          <img
+            th:src="${item.spec.cover ?: item.spec.url}"
+            th:alt="${item.spec.displayName}"
+            loading="lazy"
+          />
+        </a>
+      </div>
+    </section>
+  </div>
+</include>

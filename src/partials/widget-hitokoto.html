@@ -1,0 +1,21 @@
+<section class="side-widget widget-hitokoto" th:if="${widget.value == 'hitokoto'}">
+  <h2 class="widget-title">一言</h2>
+  <div class="hitokoto" data-hitokoto>
+    <button class="hitokoto-refresh" type="button" aria-label="换一句" title="换一句" data-hitokoto-refresh>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+        <path d="M20 4v4h-4" />
+      </svg>
+    </button>
+    <p class="hitokoto-text" data-hitokoto-text>正在为你寻一句话……</p>
+    <p class="hitokoto-from" data-hitokoto-from></p>
+  </div>
+</section>

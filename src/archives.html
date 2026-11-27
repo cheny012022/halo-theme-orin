@@ -1,0 +1,36 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|归档 - ${site.title}|">Archives</title>
+  </template>
+
+  <header class="page-hero">
+    <p class="page-hero-eyebrow">ARCHIVES</p>
+    <div class="page-hero-main">
+      <h1 class="page-heading">归档</h1>
+    </div>
+    <p class="page-hero-subtitle">岁月留痕，皆在此处</p>
+  </header>
+
+  <th:block th:each="archive : ${archives.items}">
+    <section class="archive-year">
+      <h2 th:text="${archive.year}"></h2>
+      <th:block th:each="month : ${archive.months}">
+        <p class="archive-month" th:text="|${archive.year} 年 ${month.month} 月|"></p>
+        <ul class="archive-list">
+          <li th:each="post : ${month.posts}">
+            <a th:href="@{${post.status.permalink}}" th:text="${post.spec.title}"></a>
+            <time th:text="${#temporals.format(post.spec.publishTime, 'MM-dd')}"></time>
+          </li>
+        </ul>
+      </th:block>
+    </section>
+  </th:block>
+
+  <p class="empty" th:if="${#lists.isEmpty(archives.items)}">暂无归档。</p>
+
+  <nav class="pagination" th:if="${archives.hasPrevious() || archives.hasNext()}">
+    <a th:if="${archives.hasPrevious()}" th:href="@{${archives.prevUrl}}">← 上一页</a>
+    <span class="page-info" th:text="|${archives.page} / ${archives.totalPages}|"></span>
+    <a th:if="${archives.hasNext()}" th:href="@{${archives.nextUrl}}">下一页 →</a>
+  </nav>
+</include>

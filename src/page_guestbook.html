@@ -1,0 +1,136 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|留言板 - ${site.title}|">留言板</title>
+    <script type="module" src="./js/guestbook.ts"></script>
+  </template>
+
+  <div class="guestbook-page">
+    <header class="page-hero">
+      <p class="page-hero-eyebrow">GUESTBOOK</p>
+      <div class="page-hero-main">
+        <h1 class="page-heading">留言板</h1>
+      </div>
+      <p class="page-hero-subtitle">每一条留言，都是一次温柔的相遇</p>
+    </header>
+
+    <section class="gb-intro">
+      <p class="gb-intro-text">
+        这里是一片安静的自留地，欢迎留下你的足迹：一句问候、一段想法，
+        或者只是道声「路过」。愿每一次相遇，都<strong>被温柔以待</strong>。
+      </p>
+    </section>
+
+    <div
+      class="gb-body"
+      th:with="gbComments = ${commentFinder.list({ group: 'content.halo.run', version: 'v1alpha1', kind: 'SinglePage', name: singlePage.metadata.name }, 1, 60)}"
+    >
+      <section class="gb-stats" id="gb-stats" th:attr="data-total=${gbComments.total}">
+        <div class="gb-stat-card">
+          <span class="gb-stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L4 20l1-4.4A8.5 8.5 0 1 1 21 11.5z" />
+            </svg>
+          </span>
+          <div class="gb-stat-text">
+            <span class="gb-stat-label">留言总数</span>
+            <strong class="gb-stat-value" data-gb-total th:text="${gbComments.total}">0</strong>
+          </div>
+        </div>
+        <div class="gb-stat-card">
+          <span class="gb-stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="8" r="3.2" />
+              <path d="M3.5 19.5a5.5 5.5 0 0 1 11 0" />
+              <path d="M16 5.2a3 3 0 0 1 0 5.6" />
+              <path d="M17.5 14.2a5.2 5.2 0 0 1 3 4.6" />
+            </svg>
+          </span>
+          <div class="gb-stat-text">
+            <span class="gb-stat-label">参与用户</span>
+            <strong class="gb-stat-value" data-gb-users>0</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="gb-podium" id="gb-podium" aria-label="留言排行" hidden></section>
+
+      <section class="gb-wall">
+        <div class="gb-wall-head">
+          <h2 class="gb-wall-title">留言墙</h2>
+          <span class="gb-wall-count" th:text="|共 ${gbComments.total} 条留言|"></span>
+        </div>
+
+        <div class="gb-grid" th:if="${not #lists.isEmpty(gbComments.items)}">
+          <article
+            class="gb-card"
+            th:each="c : ${gbComments.items}"
+            th:with="avatarUrl=${(c.owner?.kind == 'Email' and not #strings.isEmpty(c.spec.owner?.annotations?.get('email-hash'))) ? ('https://weavatar.com/avatar/' + c.spec.owner.annotations.get('email-hash')) : c.owner?.avatar}"
+          >
+            <div class="gb-card-head">
+              <img
+                class="gb-avatar"
+                th:if="${not #strings.isEmpty(avatarUrl)}"
+                th:src="${avatarUrl}"
+                th:alt="${c.owner?.displayName}"
+                referrerpolicy="no-referrer"
+                loading="lazy"
+              />
+              <span
+                class="gb-avatar gb-avatar-fallback"
+                th:if="${#strings.isEmpty(avatarUrl)}"
+                th:text="${#strings.substring(#strings.isEmpty(c.owner?.displayName) ? '访' : c.owner.displayName, 0, 1)}"
+              ></span>
+              <div class="gb-meta">
+                <span
+                  class="gb-name"
+                  th:text="${!#strings.isEmpty(c.owner?.displayName) ? c.owner.displayName : '匿名访客'}"
+                ></span>
+                <time
+                  class="gb-date"
+                  th:text="${#strings.substring(c.metadata.creationTimestamp, 0, 10)}"
+                ></time>
+              </div>
+              <span class="gb-badge" th:if="${c.spec?.top}">精选</span>
+            </div>
+
+            <div class="gb-content" th:utext="${c.spec.content}"></div>
+
+            <div class="gb-card-foot">
+              <span class="gb-stat" title="点赞">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3z" />
+                  <path d="M7 11l4-7a2 2 0 0 1 2 2v4h4.5a2 2 0 0 1 1.96 2.4l-1.2 6A2 2 0 0 1 16.3 20H7" />
+                </svg>
+                <span th:text="${c.stats?.upvote ?: 0}">0</span>
+              </span>
+              <span class="gb-stat" title="回复">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L4 20l1-4.4A8.5 8.5 0 1 1 21 11.5z" />
+                </svg>
+                <span th:text="${c.status?.visibleReplyCount ?: 0}">0</span>
+              </span>
+            </div>
+          </article>
+        </div>
+
+        <p class="empty" th:if="${#lists.isEmpty(gbComments.items)}">还没有留言，来写下第一条吧。</p>
+      </section>
+    </div>
+
+    <section class="gb-submit">
+      <div class="gb-wall-head">
+        <h2 class="gb-wall-title">写下你的留言</h2>
+        <span class="gb-wall-count">善意留言，均会温柔以待</span>
+      </div>
+
+      <div class="gb-comment" th:if="${haloCommentEnabled}">
+        <halo:comment
+          group="content.halo.run"
+          kind="SinglePage"
+          th:attr="name=${singlePage.metadata.name}"
+        />
+      </div>
+      <p class="empty" th:unless="${haloCommentEnabled}">评论功能暂未开启。</p>
+    </section>
+  </div>
+</include>

@@ -1,0 +1,54 @@
+<include src="layout-plain.html">
+  <template name="head">
+    <title th:text="|${singlePage.spec.title} - ${site.title}|">足迹</title>
+    <script type="module" src="./js/footprints.ts"></script>
+  </template>
+
+  <div class="footprints-page">
+    <header class="fp-hero">
+      <p class="fp-eyebrow">FOOTPRINTS</p>
+      <div class="fp-hero-main">
+        <h1 class="page-heading" th:text="${singlePage.spec.title}">足迹</h1>
+        <div class="fp-tools">
+          <span class="fp-count">
+            <span id="fp-count">0</span> 条足迹
+          </span>
+          <a class="fp-map-entry" th:href="@{/footprints}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3.5 9h17M3.5 15h17" />
+              <path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3Z" />
+            </svg>
+            打开旅行地图
+          </a>
+        </div>
+      </div>
+      <p class="fp-subtitle">把去过的地方收进一张地图，也留在纸上。</p>
+    </header>
+
+    <a class="fp-map-card" th:href="@{/footprints}">
+      <span class="fp-map-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3.5 9h17M3.5 15h17" />
+          <path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3Z" />
+        </svg>
+      </span>
+      <span class="fp-map-text">
+        <strong>旅行地图</strong>
+        <small>3D 地球 · 2D 地图 · 城记 · 票根册</small>
+      </span>
+      <span class="fp-map-arrow" aria-hidden="true">→</span>
+    </a>
+
+    <div class="fp-timeline" id="fp-timeline" hidden></div>
+
+    <p class="empty" id="fp-empty" hidden>
+      还没有记录足迹。到后台「内容 → 足迹」新增一条，或先打开旅行地图看看。
+    </p>
+
+    <noscript>
+      <p class="empty">请开启 JavaScript 以查看足迹列表。</p>
+    </noscript>
+  </div>
+</include>

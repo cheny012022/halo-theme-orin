@@ -1,0 +1,22 @@
+<include src="layout-plain.html">
+  <template name="head">
+    <title th:text="|轻言 - ${site.title}|">轻言</title>
+    <script type="module" src="./js/hitokoto.ts"></script>
+  </template>
+
+  <div class="hitokoto-page">
+    <header class="page-hero">
+      <p class="page-hero-eyebrow">HITOKOTO</p>
+      <div class="page-hero-main">
+        <h1 class="page-heading">轻言</h1>
+        <button class="hk-refresh" type="button" data-hk-refresh>换一批</button>
+      </div>
+      <p class="page-hero-subtitle">轻拾人间辞藻，言说万千心绪。</p>
+    </header>
+
+    <nav class="photo-group-bar hk-category-bar" data-hk-categories aria-label="句子分类"></nav>
+
+    <div class="hk-list" data-hk-list></div>
+    <p class="hk-empty" data-hk-empty hidden>正在拾取词句…</p>
+  </div>
+</include>

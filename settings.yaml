@@ -1,0 +1,314 @@
+apiVersion: v1alpha1
+kind: Setting
+metadata:
+  name: orin-setting
+spec:
+  forms:
+    - group: nav
+      label: 导航栏
+      formSchema:
+        - $formkit: attachment
+          name: logo
+          label: Logo 图片（浅色模式）
+          value: ""
+          help: 上传后显示在导航栏左侧，替代印章与站点名称；留空则保持现在的样式。
+        - $formkit: attachment
+          name: logo_dark
+          label: Logo 图片（深色模式）
+          value: ""
+          help: 切换到深色模式时显示这张；留空则沿用浅色模式的那张。
+        - $formkit: menuSelect
+          name: menu_name
+          label: 选择菜单
+          value: primary
+          help: 选择在导航栏中间显示的菜单；需要先在 Halo 后台「菜单」里创建好。
+        - $formkit: switch
+          name: search
+          label: 显示搜索按钮
+          value: true
+          help: 关闭后导航栏右侧不显示搜索图标。
+        - $formkit: array
+          name: actions
+          label: 导航栏右侧图标
+          help: 搜索按钮下方的自定义图标；可直接粘贴 SVG 代码、填写名称和链接；支持拖动排序。
+          value: []
+          itemLabels:
+            - type: text
+              label: "$value.name"
+          children:
+            - $formkit: textarea
+              name: svg_code
+              label: SVG 图标代码
+            - $formkit: text
+              name: name
+              label: 名称
+            - $formkit: text
+              name: url
+              label: 链接
+    - group: home
+      label: 首页
+      formSchema:
+        - $formkit: switch
+          name: background_enabled
+          label: 显示背景图（浅色模式）
+          value: true
+          help: 关闭后浅色模式不显示全站背景图，深色模式始终不显示。
+        - $formkit: attachment
+          name: background_image
+          label: 背景图
+          value: ""
+          help: 建议上传横向图片，将铺满浅色模式页面；留空则不显示背景图。
+        - $formkit: switch
+          name: announcement_enabled
+          label: 显示公告栏
+          value: true
+          help: 关闭后首页不再显示顶部公告栏。
+        - $formkit: array
+          name: announcements
+          label: 公告内容
+          help: 可添加多条，前台会循环滚动展示；跳转链接留空则只展示不可点击。
+          value:
+            - text: 欢迎来到小橙子，这里记录生活与思考。
+              url: ""
+          itemLabels:
+            - type: text
+              label: "$value.text"
+          children:
+            - $formkit: text
+              name: text
+              label: 公告文字
+            - $formkit: text
+              name: url
+              label: 跳转链接
+    - group: sidebar
+      label: 侧边栏
+      formSchema:
+        - $formkit: text
+          name: author_name
+          label: 作者名
+          value: 阿牧
+        - $formkit: textarea
+          name: author_bio
+          label: 作者简介
+          value: 我是阿牧，爱写作与摄影。我擅长用文字记录生活，也热爱用镜头定格瞬间。愿在此与你分享所见所感。
+        - $formkit: attachment
+          name: avatar
+          label: 头像
+          value: ""
+          help: 留空时使用站点 Logo，仍为空则显示站点名称首字。
+        - $formkit: array
+          name: social_links
+          label: 社交媒体
+          help: 可直接粘贴 SVG 图标代码、填写名称和链接；支持拖动排序。
+          value: []
+          itemLabels:
+            - type: text
+              label: "$value.name"
+          children:
+            - $formkit: textarea
+              name: svg_code
+              label: SVG 图标代码
+            - $formkit: text
+              name: name
+              label: 名称
+            - $formkit: text
+              name: url
+              label: 链接
+        - $formkit: array
+          name: widgets
+          label: 侧边栏模块
+          help: 拖动调整顺序，删除某项即可隐藏该模块。
+          value:
+            - value: hitokoto
+            - value: popular-posts
+            - value: tags
+            - value: stats
+          itemLabels:
+            - type: text
+              label: "$value.value"
+          children:
+            - $formkit: select
+              name: value
+              id: value
+              key: value
+              label: 模块
+              options:
+                - label: 一言
+                  value: hitokoto
+                - label: 热门文章
+                  value: popular-posts
+                - label: 标签
+                  value: tags
+                - label: 站点统计
+                  value: stats
+        - $formkit: date
+          name: site_start_date
+          label: 建站日期
+          value: "2025-08-01"
+          help: 用于「站点统计」模块中的运行天数。
+    - group: post_list
+      label: 文章设置
+      formSchema:
+        - $formkit: select
+          name: layout
+          label: 列表样式
+          value: vertical
+          options:
+            - label: 竖向卡片（封面在上，两列）
+              value: vertical
+            - label: 横向卡片（封面在右，单列）
+              value: horizontal
+          help: 横向卡片会为每篇文章显示带边框的横向卡片，适合封面图较少的站点。
+        - $formkit: switch
+          name: post_actions_enabled
+          label: 启用文章操作栏
+          value: true
+          help: 在文章版权声明上方显示点赞、分享、打赏操作卡片
+        - $formkit: switch
+          name: post_like_enabled
+          label: 启用点赞
+          value: true
+          help: 关闭后点赞图标仅展示、不可交互
+        - $formkit: switch
+          name: post_share_enabled
+          label: 启用分享
+          value: true
+          help: 显示分享按钮，点击生成分享海报
+        - $formkit: switch
+          name: post_reward_enabled
+          label: 启用打赏
+          value: true
+          help: 显示打赏按钮，收款码与文案取自「打赏插件」设置；未启用时入口隐藏
+        - $formkit: switch
+          name: post_reward_page_button
+          label: 显示「打赏页面」按钮
+          value: true
+          help: 在打赏弹窗底部显示跳转到打赏页面（插件提供的 /reward）的按钮
+        - $formkit: switch
+          name: post_copyright_enabled
+          label: 启用版权声明
+          value: true
+          help: 在文章正文下方显示版权声明卡片
+        - $formkit: text
+          name: post_copyright_name
+          label: 版权声明名称
+          value: CC BY-NC-SA 4.0
+        - $formkit: text
+          name: post_copyright_url
+          label: 版权声明链接
+          value: https://creativecommons.org/licenses/by-nc-sa/4.0/
+    - group: footer
+      label: 页脚
+      formSchema:
+        - $formkit: text
+          name: copyright
+          label: 版权信息
+          value: © 2026 小橙子. 保留所有权利。
+          help: 显示在页脚左上角，可自行修改年份与文案。
+        - $formkit: array
+          name: links
+          label: 页脚链接
+          value:
+            - name: 隐私政策
+              url: /privacy
+            - name: RSS
+              url: /rss.xml
+            - name: Sitemap
+              url: /sitemap.xml
+          itemLabels:
+            - type: "text"
+              label: "$value.name"
+          help: 显示在版权信息之后；删除某项即可隐藏，链接可按需修改。
+          children:
+            - $formkit: text
+              name: name
+              label: 名称
+            - $formkit: text
+              name: url
+              label: 链接
+        - $formkit: array
+          name: statuses
+          label: 运行状态
+          help: 可添加多条状态条目；支持在 HTML 字段直接粘贴第三方状态脚本（如 Uptime Kuma）。
+          value: []
+          itemLabels:
+            - type: text
+              label: "$value.name"
+          children:
+            - $formkit: text
+              name: name
+              label: 名称
+            - $formkit: text
+              name: url
+              label: 自定义链接
+            - $formkit: textarea
+              name: html_code
+              label: 自定义 HTML
+        - $formkit: text
+          name: icp
+          label: ICP 备案号
+          value: ""
+          help: 例：赣ICP备2023001655号-2，留空则不显示。
+        - $formkit: text
+          name: icp_url
+          label: 备案号链接
+          value: https://beian.miit.gov.cn
+        - $formkit: text
+          name: police_icp
+          label: 公安备案号
+          value: ""
+          help: 例：36010102000123号，留空则不显示。
+        - $formkit: text
+          name: police_icp_url
+          label: 公安备案链接
+          value: https://beian.mps.gov.cn/#/query/webSearch
+    - group: about
+      label: 关于页
+      formSchema:
+        - $formkit: text
+          name: watermark
+          label: 页眉水印字
+          value: ""
+          help: 留空则自动取站点名称的第一个字，最多 2 个字符。
+        - $formkit: text
+          name: subtitle
+          label: 副标题
+          value: 记录热爱，书写时间，也认真地生活
+        - $formkit: text
+          name: tags
+          label: 标签
+          value: 独立博客,生活记录,技术笔记,随笔写作
+          help: 使用英文逗号分隔
+        - $formkit: textarea
+          name: intro_text
+          label: 站点释义
+          value: 以文字记录生活，以镜头定格瞬间。这里收纳日常片段、技术笔记与路上的所见，愿每一次翻读，都能回到当时的心境。
+        - $formkit: text
+          name: author_sign
+          label: 关于作者结语
+          value: ——— 谢谢你来读我的故事。
+        - $formkit: textarea
+          name: history
+          label: 建站历程
+          value: |-
+            2026-11-26 | 站点开张，开始记录。
+          help: 每行一条，格式为「日期 | 内容」
+        - $formkit: date
+          name: ten_year_start
+          label: 十年之约开始日期
+          value: "2025-08-01"
+          help: 从这一天起算十年。
+        - $formkit: date
+          name: ten_year_target
+          label: 十年之约目标日期
+          value: "2035-08-01"
+          help: 主题会根据开始日期、目标日期和当前日期自动计算进度，无需手动填写。
+        - $formkit: text
+          name: email
+          label: 联系邮箱
+          value: ""
+        - $formkit: text
+          name: github
+          label: GitHub 地址
+          value: ""
+

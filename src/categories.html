@@ -1,0 +1,24 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|分类 - ${site.title}|">Categories</title>
+  </template>
+
+  <header class="page-hero">
+    <p class="page-hero-eyebrow">CATEGORIES</p>
+    <div class="page-hero-main">
+      <h1 class="page-heading">分类</h1>
+    </div>
+    <p class="page-hero-subtitle">文章归类，各得其所</p>
+  </header>
+
+  <ul class="term-list">
+    <li th:each="cat : ${categories}">
+      <a th:href="@{${cat.status.permalink}}">
+        <span th:text="${cat.spec.displayName}"></span>
+        <span class="count" th:text="${cat.postCount}"></span>
+      </a>
+    </li>
+  </ul>
+
+  <p class="empty" th:if="${#lists.isEmpty(categories)}">暂无分类。</p>
+</include>

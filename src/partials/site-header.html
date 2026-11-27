@@ -1,0 +1,104 @@
+<header
+  class="site-header"
+  th:with="
+    logo = ${theme.config.nav?.logo},
+    logoDark = ${theme.config.nav?.logo_dark},
+    showSearch = ${theme.config.nav?.search != false},
+    actions = ${theme.config.nav?.actions}"
+>
+  <div class="brand">
+    <a
+      class="brand-logo"
+      th:if="${not #strings.isEmpty(logo) or not #strings.isEmpty(logoDark)}"
+      th:href="@{/}"
+    >
+      <img
+        class="logo-light"
+        th:if="${not #strings.isEmpty(logo)}"
+        th:src="${logo}"
+        th:alt="${site.title}"
+      />
+      <img
+        class="logo-dark"
+        th:if="${not #strings.isEmpty(logoDark)}"
+        th:src="${logoDark}"
+        th:alt="${site.title}"
+      />
+    </a>
+    <th:block th:if="${#strings.isEmpty(logo) and #strings.isEmpty(logoDark)}">
+      <span class="seal" th:text="${#strings.substring(site.title, 0, 1)}">牧</span>
+      <a class="site-title" th:href="@{/}" th:text="${site.title}">牧人的随笔</a>
+    </th:block>
+  </div>
+  <include src="partials/site-nav.html"></include>
+
+  <div class="header-side">
+    <button
+      class="header-action"
+      type="button"
+      data-search-open
+      th:if="${showSearch}"
+      title="搜索"
+      aria-label="搜索"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4.5 4.5" />
+      </svg>
+    </button>
+    <button
+      class="header-action theme-toggle"
+      type="button"
+      data-theme-toggle
+      title="切换深浅色"
+      aria-label="切换深浅色"
+    >
+      <!-- 太阳：浅色模式下显示 -->
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+      </svg>
+      <!-- 月亮：深色模式下显示 -->
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+      </svg>
+    </button>
+    <th:block th:if="${not #lists.isEmpty(actions)}">
+      <a
+        class="header-action header-action-icon"
+        th:each="action : ${actions}"
+        th:with="url = ${action.url}"
+        th:if="${not #strings.isEmpty(action.svg_code)}"
+        th:href="${url}"
+        th:title="${action.name}"
+        th:attr="aria-label=${action.name}"
+        th:target="${url != null and (url.startsWith('http://') or url.startsWith('https://'))} ? '_blank' : null"
+        th:rel="${url != null and (url.startsWith('http://') or url.startsWith('https://'))} ? 'noopener' : null"
+      >
+        <th:block th:utext="${action.svg_code}" />
+      </a>
+    </th:block>
+  </div>
+</header>
+
+<div class="search-overlay" data-search-overlay hidden>
+  <div class="search-panel" role="dialog" aria-modal="true" aria-label="搜索文章">
+    <form class="search-form" data-search-form>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4.5 4.5" />
+      </svg>
+      <input
+        class="search-input"
+        type="search"
+        name="keyword"
+        placeholder="搜索文章…"
+        autocomplete="off"
+        data-search-input
+      />
+      <button class="search-close" type="button" data-search-close aria-label="关闭搜索">×</button>
+    </form>
+    <div class="search-results" data-search-results></div>
+    <p class="search-hint" data-search-hint>输入关键词后按回车，在站点全部文章中搜索。</p>
+  </div>
+</div>
