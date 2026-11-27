@@ -1,123 +1,82 @@
-# Theme Vite Starter
+# Orin · 橙隅
 
-面向 [Halo](https://www.halo.run/) 的主题脚手架：在 `src/` 中编写模板与前端资源，经构建生成 Halo 实际读取的 `templates/` 目录。
+一套基于 [Halo](https://www.halo.run/) 2.x 的**纸墨风格**主题：宣纸做底、墨色成字、朱红点印。浅色像白天的书桌，深色像夜里的灯。
 
-官方主题开发指南：<https://docs.halo.run/developer-guide/theme/prepare>
+> 设计目标不是"功能齐全"，而是**统一容器**：文章、照片、装备、友链、打赏……无论内容由哪个插件提供，落在同一套纸墨语言里。
 
-## 技术栈
+设计思路与取舍的完整说明见 [DESIGN.md](./DESIGN.md)。
 
-| 类别     | 说明                                                                                                                                                                                                  |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 运行时   | Halo 使用 **Thymeleaf** 渲染主题；模板变量与 Finder API 随 Halo 版本演进，请以[官方文档](https://docs.halo.run/developer-guide/theme/prepare)为准。                                                   |
-| 构建     | Vite，同时集成 [Vite Plus](https://viteplus.dev/)，集成格式化、Lint 等功能                                                                                                                            |
-| 语言     | **TypeScript**（`tsc` 参与 `build` 脚本）                                                                                                                                                             |
-| 主题插件 | [`@halo-dev/vite-plugin-halo-theme`](https://www.npmjs.com/package/@halo-dev/vite-plugin-halo-theme) — 源码见 [halo-sigs/vite-plugin-halo-theme](https://github.com/halo-sigs/vite-plugin-halo-theme) |
-| 打包发布 | [`@halo-dev/theme-package-cli`](https://github.com/halo-dev/theme-package-cli) — 将主题打成 ZIP 供控制台上传                                                                                          |
-| 包管理   | **pnpm**（版本见 `package.json` 的 `packageManager`）                                                                                                                                                 |
+## 预览
 
-## 目录结构
+| 首页：公告轮播 / 置顶文章 / 个人资料侧边栏 | Bing 每日一图：插件页面的纸墨化适配 |
+| --- | --- |
+| ![首页预览](docs/preview-home.png) | ![Bing 每日一图预览](docs/preview-bing.png) |
 
-- **`src/` 是源码目录**：在此维护 `.html` 页面与 `partials/` 片段、`css/`、`js/`（含 TS）等。插件在 **Vite 构建时** 处理 `<include>` / `<slot>` 等语法（与服务器上 **Thymeleaf 运行时** 互不替代，可同时使用）。
-- **`templates/` 是构建产物**：Halo 只认主题根目录下的 `templates/`（内含页面 HTML 与 `templates/assets/` 等）。**不要**把 `src/` 当作 Halo 直接读取的路径；开发或发版前需执行构建，使 `templates/` 与当前源码一致。
+## 特性
 
-```
-.
-├── src/                 # 源码：页面 HTML、partials、css、js
-├── public/              # 可选；目录内容原样复制到 templates/ 根目录
-├── templates/           # 构建生成
-├── theme.yaml           # 主题元数据（必填）
-├── settings.yaml        # 控制台主题设置表单（可选）
-├── docker-compose.yaml  # 本地 Halo 开发环境
-├── workplace/           # Docker Compose 的 Halo 数据目录（已 gitignore）
-├── vite.config.ts
-└── package.json
-```
+- **纸墨视觉**：奶白纸色 + 噪点纹理 + 细描边；三级墨色（标题 / 正文 / 辅助），朱红只用于强调与徽记；宋体正文、楷体点缀
+- **深浅双模式**：独立令牌而非反色，导航栏按钮切换并记忆选择；Logo 可分深浅两套；背景图仅浅色模式生效
+- **配置优先**：Logo、导航图标、背景图、公告、侧边栏模块、文章操作栏、页脚备案、关于页历程，全部后台可视化设置，无需改代码
+- **首页**：多条公告轮播（悬停暂停）、置顶文章卡片、文章列表、个人资料侧边栏
+- **文章页**：目录、点赞 / 分享海报（Canvas 生成）/ 打赏操作栏、版权声明、评论；点赞数与列表卡片联动
+- **统一弹窗体系**：友链申请、分享海报、打赏共用同一套圆角、遮罩与关闭逻辑，深浅色同时适配
+- **移动端**：窄屏单列、卡片去缩略图、导航收纳
 
-### `@halo-dev/vite-plugin-halo-theme`
+## 安装
 
-1. **多页入口**：自动将 `src/` 下（除 `src/partials/` 外）的 `.html` 作为入口，输出到 `templates/` 下同名文件（例如 `src/index.html` → `templates/index.html`）。
-2. **静态资源**：`src/` 中的 CSS/JS 由 Vite 打包进 `templates/assets/`；`public/` 的目录内容会原样复制到 `templates/` 根目录（不经打包）。例如，需要生成 `templates/assets/images/logo.png` 时，应将源文件放在 `public/assets/images/logo.png`。
-3. **模板复用**：支持构建期 `<include>`、`<slot>`，减轻纯 Thymeleaf 片段的重复书写。
-4. **资源路径约定**：所有 HTML（含 `partials`）里引用静态资源时，路径按 **`src/` 根** 解析，而不是按当前文件所在子目录；说明见 [vite-plugin-halo-theme](https://github.com/halo-sigs/vite-plugin-halo-theme)。
+1. 在 [Releases](../../releases) 下载最新版本的 `orin-theme-x.x.x.zip`
+2. Halo 控制台 → **主题 → 安装 → 上传**，选择该 zip
+3. 启用 **Orin · 橙隅**，在「主题设置」中按需配置
 
-## 开发
+## 主题设置
+
+| 分组 | 内容 |
+|---|---|
+| 导航栏 | 浅色 / 深色 Logo、选择菜单、搜索按钮、右侧自定义 SVG 图标链接 |
+| 首页 | 显示背景图开关、背景图上传（留空则无背景）、公告栏开关、多条公告（文字 + 跳转链接） |
+| 侧边栏 | 作者名、简介、头像、社交链接、模块开关与排序、建站日期 |
+| 文章设置 | 列表样式、操作栏开关、点赞 / 分享 / 打赏、打赏页入口、版权声明名称与链接 |
+| 页脚 | 版权信息、页脚链接、运行状态、自定义 HTML、ICP / 公安备案 |
+| 关于页 | 页眉水印字、副标题、标签、站点释义、结语、建站历程、十年之约、联系方式 |
+
+## 自定义页面模板
+
+| 模板 | 用途 |
+|---|---|
+| `index` / `post` / `archives` | 首页 / 文章页 / 归档 |
+| `categories` / `category` / `tags` / `tag` | 分类与标签 |
+| `page_about` | 关于页（水印字、站点释义、历程、十年之约） |
+| `page_footprints` / `page_friends` / `page_guestbook` | 足迹 / 友情链接 / 留言板 |
+| `links` | 友链列表 + 弹窗式申请（含验证码与审核提示） |
+| `moments` / `moment` | 动态列表与详情 |
+| `photos` / `photo` | 图库与相册 |
+| `equipments` / `hitokoto` / `bing-wallpaper` | 装备 / 一言 / Bing 每日一图 |
+| `reward` | 打赏页（微信 / 支付宝 / 爱发电） |
+| `schedule-calendar` / `schedule-calendar-card` | 日程日历页与卡片模块 |
+
+其中 `page_*` 模板需在后台「页面」编辑器中选择对应模板后生效。
+
+## 插件适配
+
+原则：**插件负责数据，主题负责长相。** 不修改插件源码，优先复用插件官方接口与模块，主题只覆盖视觉层；深浅色统一走 `[data-theme]`，与站内切换按钮保持一致。
+
+已适配：图库管理、装备管理、Hitokoto Hub（一言）、Bing 每日一图、打赏（含填写信息弹窗皮肤）、日程日历、评论 / 点赞 / 阅读量统计、友链申请。
+
+## 开发与构建
+
+技术栈：**Thymeleaf 模板 + TypeScript + Vite**。`src/` 是源码，`templates/` 是构建产物（不入库）。
 
 ```bash
-git clone git@github.com:halo-dev/theme-vite-starter.git ~/halo2-dev/themes/theme-vite-starter
-cd ~/halo2-dev/themes/theme-vite-starter
 pnpm install
-pnpm dev
+pnpm dev          # 监听 src/ 并持续生成 templates/
+pnpm build-only   # 仅生成 templates/
+pnpm build        # 类型检查 + 构建 + 打包 ZIP
 ```
 
-`pnpm dev` 等价于对主题执行 `vp build --watch`：修改 `src/` 后会持续重新生成 `templates/`。将主题目录链到或复制到 Halo 的 `themes/<metadata.name>/` 后，在控制台安装并启用主题即可预览。
+改动 `settings.yaml` 或模板后，如控制台未生效，可在「主题 → 更多 → 重载主题配置」刷新。
 
-使用自己的 Halo 环境时，建议关闭 Thymeleaf 缓存（例如环境变量 `SPRING_THYMELEAF_CACHE=false` 或配置 `spring.thymeleaf.cache: false`），便于模板热更新调试。
+目录结构、`<include>` / `<slot>` 语法与本地 Halo 调试环境的详细说明，见上游脚手架 [halo-dev/theme-vite-starter](https://github.com/halo-dev/theme-vite-starter)。
 
-### 使用 Docker Compose 启动 Halo
+## 许可
 
-仓库内置 `docker-compose.yaml`，可快速拉起一个用于主题开发的 Halo 实例。该实例使用 H2 数据库，数据保存在 `workplace/`（已加入 `.gitignore`）。
-
-Halo 只读取构建后的 `templates/`，因此需要先启动构建：
-
-```bash
-pnpm install
-
-# 终端 A：持续构建 templates/
-pnpm dev
-
-# 终端 B：启动 Halo
-docker compose up -d
-```
-
-如果不需要持续构建，也可以先执行 `pnpm build-only`，再启动容器。
-
-首次启动后：
-
-1. 打开 <http://localhost:8090>，完成管理员初始化。
-2. 进入 Console → 主题 → 切换主题 → 「未安装」，安装 `theme-vite-starter` 并启用。
-3. 修改 `src/` 后，`pnpm dev` 会更新 `templates/`，刷新页面即可看到效果。compose 已通过环境变量 `SPRING_THYMELEAF_CACHE=false` 关闭 Thymeleaf 缓存。
-
-常用命令：
-
-```bash
-docker compose logs -f halo   # 查看 Halo 日志
-docker compose down           # 停止并删除容器，保留 workplace/ 数据
-```
-
-彻底重置开发环境（会丢失站点内容，需要重新初始化）：
-
-```bash
-docker compose down
-rm -rf workplace
-```
-
-注意事项：
-
-- `templates/` 是构建产物且未纳入版本控制，未构建时直接启动会因缺少模板导致页面为空。
-- 如需修改端口，请同时调整 compose 中的 `ports` 和 `--halo.external-url`。
-- 主题在容器内的目录名固定为 `theme-vite-starter`，需与 `theme.yaml` 的 `metadata.name` 保持一致；重命名主题时也要同步修改 compose 的挂载目标。
-- 该配置使用 H2 数据库，仅适合本地开发；生产环境请使用 PostgreSQL 等外部数据库。
-
-## 构建与打包
-
-```bash
-pnpm build
-```
-
-该命令会执行 TypeScript 检查、`vp build` 生成 `templates/`，并调用 `theme-package` 生成可分发的 ZIP。默认会打包 `templates/`、`theme.yaml` / `settings.yaml` 等必要文件，详见 [theme-package-cli](https://github.com/halo-dev/theme-package-cli)。
-
-仅需要产物目录、不需要 ZIP 时：
-
-```bash
-pnpm build-only
-```
-
-## 其他脚本
-
-| 命令         | 作用                                     |
-| ------------ | ---------------------------------------- |
-| `pnpm check` | `vp check --fix`（执行格式化和代码检查） |
-
-## Agent Skills
-
-仓库在 `.agents/skills/` 下内置了 **Halo 主题开发** 相关的 Agent Skill（例如 `halo-theme-dev`），整理了 Thymeleaf 要点、Finder API、`theme.yaml` / `settings.yaml`、vite 插件用法等参考材料。若在 Cursor 等支持 Agent Skills 的环境里开发，启用后可让 AI 更贴合 Halo 主题的约定来辅助编写与修改主题。
+[GPL-3.0](./LICENSE)（沿用上游脚手架许可）
