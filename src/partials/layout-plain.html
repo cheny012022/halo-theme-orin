@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <slot name="head">
+      <title th:text="${site.title}">Site Title</title>
+    </slot>
+    <script type="module" src="./js/main.ts"></script>
+  </head>
+  <body>
+    <div class="page">
+      <span class="corner corner-tl"></span>
+      <span class="corner corner-tr"></span>
+      <span class="corner corner-bl"></span>
+      <span class="corner corner-br"></span>
+
+      <include src="partials/site-header.html"></include>
+
+      <main class="site-body-plain site-main-plain">
+        <slot />
+      </main>
+
+      <include src="partials/site-footer.html"></include>
+    </div>
+  </body>
+</html>

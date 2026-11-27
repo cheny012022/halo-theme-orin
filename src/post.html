@@ -1,0 +1,175 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${post.spec.title} - ${site.title}|">Post Title</title>
+    <script type="module" src="./js/post.ts"></script>
+  </template>
+
+  <article
+    class="article"
+    th:attr="data-post-title=${post.spec.title},data-post-url=@{${post.status.permalink}},data-post-date=${#temporals.format(post.spec.publishTime, 'yyyy-MM-dd')},data-site-title=${site.title},data-post-excerpt=${post.status.excerpt},data-post-cover=${post.spec.cover ?: 'https://cdn.anorange.icu/halo/background.jpg'},data-post-author=${post.owner != null ? post.owner.displayName : site.title},data-post-avatar=${post.owner != null ? post.owner.avatar : ''},data-site-avatar=${theme.config.sidebar?.avatar ?: site.logo}"
+  >
+    <header class="article-header">
+      <h1 class="article-title" th:text="${post.spec.title}"></h1>
+      <div class="article-meta">
+        <time th:text="${#temporals.format(post.spec.publishTime, 'yyyy年MM月dd日')}"></time>
+        <span th:if="${not #lists.isEmpty(post.categories)}">
+          &nbsp;·&nbsp;
+          <a
+            th:each="cat : ${post.categories}"
+            th:href="@{${cat.status.permalink}}"
+            th:text="${cat.spec.displayName}"
+            class="category"
+          ></a>
+        </span>
+      </div>
+    </header>
+
+    <div class="article-content" th:utext="${post.content.content}"></div>
+
+    <div class="article-tags" th:if="${not #lists.isEmpty(post.tags)}">
+      <a
+        th:each="tag : ${post.tags}"
+        th:href="@{${tag.status.permalink}}"
+        th:text="|# ${tag.spec.displayName}|"
+        class="tag"
+      ></a>
+    </div>
+
+    <!-- 支持与分享 -->
+    <section class="post-actions" th:unless="${theme.config.post_actions_enabled == false}">
+      <div class="post-actions-intro">
+        <span class="post-actions-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20.3 4.7 13a4.4 4.4 0 0 1 6.2-6.2l1.1 1.1 1.1-1.1A4.4 4.4 0 0 1 19.3 13z" />
+          </svg>
+        </span>
+        <div class="post-actions-text">
+          <p class="post-actions-title">支持与分享</p>
+          <p class="post-actions-desc">如果这篇文章对你有帮助，欢迎分享给更多人或者给予支持！</p>
+        </div>
+      </div>
+      <div class="post-actions-btns">
+        <button
+          type="button"
+          class="pa-btn upvote-button"
+          title="点赞"
+          th:if="${theme.config.post_like_enabled != false}"
+          data-upvote
+          th:attr="data-group='content.halo.run',data-plural='posts',data-name=${post.metadata.name}"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20.3 4.7 13a4.4 4.4 0 0 1 6.2-6.2l1.1 1.1 1.1-1.1A4.4 4.4 0 0 1 19.3 13z" />
+          </svg>
+          <span>点赞</span>
+          <span class="pa-btn-count" data-upvote-count th:text="${post.stats.upvote}">0</span>
+        </button>
+        <span class="pa-btn is-static" th:if="${theme.config.post_like_enabled == false}" title="点赞">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20.3 4.7 13a4.4 4.4 0 0 1 6.2-6.2l1.1 1.1 1.1-1.1A4.4 4.4 0 0 1 19.3 13z" />
+          </svg>
+          <span>点赞</span>
+          <span class="pa-btn-count" th:text="${post.stats.upvote}">0</span>
+        </span>
+        <button
+          type="button"
+          class="pa-btn"
+          th:if="${theme.config.post_share_enabled != false}"
+          data-post-share
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
+            <path d="M12 3v13" />
+            <path d="m7.5 7.5 4.5-4.5 4.5 4.5" />
+          </svg>
+          <span>分享</span>
+        </button>
+        <button
+          type="button"
+          class="pa-btn"
+          th:if="${theme.config.post_reward_enabled != false}"
+          data-post-reward
+          th:attr="data-reward-page=${theme.config.post_reward_page_button != false}"
+          hidden
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9h16v11H4z" />
+            <path d="M2 5h20v4H2z" />
+            <path d="M12 5v15" />
+          </svg>
+          <span>打赏</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 版权声明 -->
+    <section class="post-license" th:unless="${theme.config.post_copyright_enabled == false}">
+      <div class="post-license-body">
+        <h3 class="post-license-title" th:text="${post.spec.title}">文章标题</h3>
+        <a class="post-license-url" th:href="@{${post.status.permalink}}" th:text="${post.status.permalink}">链接</a>
+        <dl class="post-license-meta">
+          <div>
+            <dt>作者</dt>
+            <dd th:text="${post.owner != null ? post.owner.displayName : site.title}">作者</dd>
+          </div>
+          <div>
+            <dt>发布于</dt>
+            <dd th:text="${#temporals.format(post.spec.publishTime, 'yyyy-MM-dd')}">2026-01-01</dd>
+          </div>
+          <div>
+            <dt>许可协议</dt>
+            <dd>
+              <a
+                th:href="${theme.config.post_copyright_url ?: 'https://creativecommons.org/licenses/by-nc-sa/4.0/'}"
+                th:text="${theme.config.post_copyright_name ?: 'CC BY-NC-SA 4.0'}"
+                target="_blank"
+                rel="noopener noreferrer"
+              ></a>
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <span class="post-license-mark" aria-hidden="true">CC</span>
+    </section>
+
+    <nav class="post-nav" th:with="cursor = ${postFinder.cursor(post.metadata.name)}">
+      <a
+        class="post-nav-card prev"
+        th:if="${cursor.hasNext()}"
+        th:href="@{${cursor.next.status.permalink}}"
+      >
+        <span class="post-nav-arrow">‹</span>
+        <span class="post-nav-body">
+          <span class="post-nav-title" th:text="${cursor.next.spec.title}"></span>
+          <time
+            class="post-nav-date"
+            th:text="${#temporals.format(cursor.next.spec.publishTime, 'yyyy-MM-dd HH:mm:ss')}"
+          ></time>
+        </span>
+      </a>
+      <span class="post-nav-placeholder" th:unless="${cursor.hasNext()}"></span>
+      <a
+        class="post-nav-card next"
+        th:if="${cursor.hasPrevious()}"
+        th:href="@{${cursor.previous.status.permalink}}"
+      >
+        <span class="post-nav-body">
+          <span class="post-nav-title" th:text="${cursor.previous.spec.title}"></span>
+          <time
+            class="post-nav-date"
+            th:text="${#temporals.format(cursor.previous.spec.publishTime, 'yyyy-MM-dd HH:mm:ss')}"
+          ></time>
+        </span>
+        <span class="post-nav-arrow">›</span>
+      </a>
+    </nav>
+  </article>
+
+  <aside class="article-toc" id="article-toc" hidden>
+    <div class="article-toc-title">目录</div>
+    <nav class="article-toc-list" aria-label="文章目录"></nav>
+  </aside>
+
+  <div class="comment-area" th:if="${haloCommentEnabled}">
+    <halo:comment group="content.halo.run" kind="Post" th:attr="name=${post.metadata.name}" />
+  </div>
+</include>

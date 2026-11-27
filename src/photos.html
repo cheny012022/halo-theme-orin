@@ -1,0 +1,77 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${title} - ${site.title}|">图库</title>
+  </template>
+
+  <header class="page-hero">
+    <p class="page-hero-eyebrow">GALLERY</p>
+    <div class="page-hero-main">
+      <h1 class="page-heading" th:text="${title}">图库</h1>
+      <div class="page-hero-tools">
+        <nav class="photo-group-bar" th:if="${not #lists.isEmpty(groups)}">
+          <a
+            class="photo-group"
+            th:classappend="${group == null ? 'active' : ''}"
+            th:href="@{${photoUrl.list()}}"
+          >
+            全部
+          </a>
+          <a
+            class="photo-group"
+            th:each="item : ${groups}"
+            th:classappend="${group == item.metadata.name ? 'active' : ''}"
+            th:href="@{${photoUrl.list(item.metadata.name)}}"
+          >
+            <span th:text="${item.spec.displayName}"></span>
+            <span
+              class="photo-group-count"
+              th:if="${item.status != null}"
+              th:text="${item.status.photoCount}"
+            ></span>
+          </a>
+        </nav>
+        <span class="page-hero-count"><span th:text="${photos.total}">0</span> 张</span>
+      </div>
+    </div>
+    <p class="page-hero-subtitle">光影收藏，一页一帧。</p>
+  </header>
+
+  <div class="photo-grid" th:if="${not #lists.isEmpty(photos.items)}">
+    <a
+      class="photo-card"
+      th:each="photo : ${photos.items}"
+      th:href="@{${photoUrl.detail(photo)}}"
+    >
+      <figure class="photo-frame">
+        <img
+          th:src="${photo.spec.cover ?: photo.spec.url}"
+          th:alt="${photo.spec.displayName}"
+          loading="lazy"
+        />
+      </figure>
+      <div
+        class="photo-info"
+        th:if="${not #strings.isEmpty(photo.spec.description) or not #lists.isEmpty(photo.spec.tags)}"
+      >
+        <p
+          class="photo-desc"
+          th:if="${not #strings.isEmpty(photo.spec.description)}"
+          th:text="${photo.spec.description}"
+        ></p>
+        <div class="photo-tags" th:if="${not #lists.isEmpty(photo.spec.tags)}">
+          <span th:each="tag : ${photo.spec.tags}" th:text="|# ${tag}|"></span>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <p class="empty" th:if="${#lists.isEmpty(photos.items)}">
+    图库还是空的。到后台「图库」上传第一张照片吧。
+  </p>
+
+  <nav class="pagination" th:if="${photos.hasPrevious() || photos.hasNext()}">
+    <a th:if="${photos.hasPrevious()}" th:href="@{${photos.prevUrl}}">← 上一页</a>
+    <span class="page-info" th:text="|${photos.page} / ${photos.totalPages}|"></span>
+    <a th:if="${photos.hasNext()}" th:href="@{${photos.nextUrl}}">下一页 →</a>
+  </nav>
+</include>

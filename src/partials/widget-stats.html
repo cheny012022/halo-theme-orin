@@ -1,0 +1,147 @@
+<section
+  class="side-widget widget-stats"
+  th:if="${widget.value == 'stats'}"
+  th:with="stats = ${siteStatsFinder.getStats()},
+           tagTotal = ${#lists.size(tagFinder.listAll())},
+           latestPosts = ${postFinder.list(1, 1)},
+           startDate = ${theme.config.sidebar?.site_start_date},
+           runningDays = ${#strings.isEmpty(startDate)
+             ? null
+             : T(java.time.temporal.ChronoUnit).DAYS.between(
+                 T(java.time.LocalDate).parse(startDate),
+                 T(java.time.LocalDate).now())}"
+>
+  <h2 class="widget-title">站点统计</h2>
+  <ul class="widget-stats-list">
+    <li>
+      <span class="stat-label">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M6.5 3.5h8l4 4v13h-12z" />
+          <path d="M14.5 3.5v4h4" />
+          <path d="M9 12.5h6M9 16h6" />
+        </svg>
+        文章
+      </span>
+      <span class="stat-value" th:text="${stats.post ?: 0}"></span>
+    </li>
+    <li>
+      <span class="stat-label">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l1.6 2H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z" />
+        </svg>
+        分类
+      </span>
+      <span class="stat-value" th:text="${stats.category ?: 0}"></span>
+    </li>
+    <li>
+      <span class="stat-label">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h15M3.5 15h15" />
+        </svg>
+        标签
+      </span>
+      <span class="stat-value" th:text="${tagTotal}"></span>
+    </li>
+    <li>
+      <span class="stat-label">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20.5 12.2c0 3.9-3.8 7-8.5 7-1 0-2-.1-2.9-.4L4 20.5l1.4-3.6C3.9 15.6 3 14 3 12.2c0-3.9 3.8-7 8.5-7s9 3.1 9 7z" />
+        </svg>
+        评论
+      </span>
+      <span class="stat-value" th:text="${stats.comment ?: 0}"></span>
+    </li>
+    <li>
+      <span class="stat-label">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12 7.5V12l3 2" />
+        </svg>
+        最近活动
+      </span>
+      <span
+        class="stat-value"
+        th:if="${not #lists.isEmpty(latestPosts.items)}"
+        th:text="${#temporals.format(latestPosts.items[0].spec.publishTime, 'yyyy-MM-dd')}"
+      ></span>
+      <span class="stat-value" th:if="${#lists.isEmpty(latestPosts.items)}">—</span>
+    </li>
+    <li>
+      <span class="stat-label">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="3.5" y="5" width="17" height="15" rx="1.5" />
+          <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" />
+        </svg>
+        运行天数
+      </span>
+      <span class="stat-value" th:if="${runningDays != null}" th:text="|${runningDays} 天|"></span>
+      <span class="stat-value" th:if="${runningDays == null}">—</span>
+    </li>
+    <li>
+      <span class="stat-label">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" />
+          <circle cx="12" cy="12" r="2.8" />
+        </svg>
+        访问量
+      </span>
+      <span class="stat-value" th:text="${stats.visit ?: 0}"></span>
+    </li>
+  </ul>
+</section>

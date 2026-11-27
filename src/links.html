@@ -1,0 +1,236 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${linksTitle} - ${site.title}|">链接</title>
+    <script type="module" src="./js/links.ts"></script>
+  </template>
+
+  <div class="links-page">
+    <header class="page-hero">
+      <p class="page-hero-eyebrow">LINKS</p>
+      <div class="page-hero-main">
+        <h1 class="page-heading" th:text="${linksTitle}">链接</h1>
+        <div class="page-hero-tools">
+          <button
+            type="button"
+            class="link-action-btn is-primary"
+            data-apply-open
+            th:if="${linkApplicationEnabled}"
+          >友链申请</button>
+          <button type="button" class="link-action-btn" id="link-random-btn">随机访问</button>
+        </div>
+      </div>
+      <p class="page-hero-subtitle">往来皆友，互通有无</p>
+    </header>
+
+    <th:block th:if="${group == null}">
+      <section class="link-group" th:each="item : ${groups}">
+        <h2 th:text="${item.spec?.displayName ?: '未分组'}"></h2>
+        <ul class="link-list" th:with="linkList = ${item.links}">
+          <include src="link-card.html"></include>
+        </ul>
+      </section>
+      <p class="empty" th:if="${#lists.isEmpty(groups)}">还没有添加链接。</p>
+    </th:block>
+
+    <section class="link-group" th:if="${group != null}">
+      <ul class="link-list" th:with="linkList = ${links}">
+        <include src="link-card.html"></include>
+      </ul>
+      <p class="empty" th:if="${#lists.isEmpty(links)}">该分组下暂无链接。</p>
+    </section>
+
+    <section class="link-apply">
+      <p class="apply-intro">
+        如果你也在记录、分享与思考，欢迎交换友链，一起经营这片安静的角落。
+      </p>
+
+      <div class="apply-head">
+        <div>
+          <h2 class="apply-title">申请友链前，请先看这几条</h2>
+          <p class="apply-hint">不满足要求，请勿申请友链</p>
+        </div>
+        <button
+          type="button"
+          class="btn-apply"
+          data-apply-open
+          th:if="${linkApplicationEnabled}"
+        >
+          我要申请
+        </button>
+      </div>
+
+      <div class="apply-cards">
+        <section class="apply-card">
+          <h3 class="card-tag">友链申请要求</h3>
+          <ol class="apply-rules">
+            <li>已添加本站，并承诺不随意撤消。</li>
+            <li>生活/技术类博客，内容为原创，允许少量转载。</li>
+            <li>不传播分享违反我国法律的资源。</li>
+            <li>不含侵入式广告弹窗等影响阅读体验的元素。</li>
+          </ol>
+        </section>
+
+        <section
+          class="apply-card"
+          th:with="baseUrl = ${#strings.endsWith(#strings.toString(site.url), '/') ? #strings.toString(site.url) : #strings.toString(site.url) + '/'}"
+        >
+          <h3 class="card-tag">本站信息 · 换友链</h3>
+          <dl class="site-info">
+            <div class="info-row">
+              <dt>标题</dt>
+              <dd th:text="${site.title}"></dd>
+            </div>
+            <div class="info-row">
+              <dt>链接</dt>
+              <dd th:text="${site.url}"></dd>
+            </div>
+            <div class="info-row">
+              <dt>RSS</dt>
+              <dd th:text="${baseUrl} + 'rss.xml'"></dd>
+            </div>
+            <div class="info-row">
+              <dt>图标</dt>
+              <dd th:text="${site.logo ?: '未设置'}"></dd>
+            </div>
+            <div class="info-row">
+              <dt>简介</dt>
+              <dd
+                th:text="${site.seo?.description ?: (site.subtitle ?: (theme.config.sidebar?.tagline ?: '—'))}"
+              ></dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <th:block th:if="${linkApplicationEnabled}">
+      <div class="apply-modal" id="link-apply-modal" hidden>
+        <div
+          class="apply-modal-card"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="link-apply-modal-title"
+        >
+          <button type="button" class="apply-modal-close" aria-label="关闭">×</button>
+          <h2 class="apply-modal-title" id="link-apply-modal-title">申请友链</h2>
+          <span class="apply-modal-bar"></span>
+
+          <p
+            class="apply-modal-notice"
+            th:if="${!#lists.isEmpty(param.applied) and param.applied[0] == 'success'}"
+            role="status"
+          >申请已提交，请等待审核。</p>
+          <p
+            class="apply-modal-notice"
+            th:if="${!#lists.isEmpty(param.applied) and param.applied[0] != 'success'}"
+            th:text="${!#lists.isEmpty(param.message) ? param.message[0] : '提交失败，请稍后再试'}"
+            role="alert"
+          ></p>
+
+          <form
+            method="post"
+            th:action="@{/links/apply/submit}"
+            class="apply-form"
+            id="link-application"
+            th:if="${#lists.isEmpty(param.applied) or param.applied[0] != 'success'}"
+          >
+            <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+
+            <div class="form-grid">
+              <label>
+                <span>网站地址 <em>*</em></span>
+                <input
+                  name="url"
+                  type="url"
+                  required
+                  placeholder="https://example.com"
+                  th:value="${!#lists.isEmpty(param.field) and param.field[0] == 'url' ? param.value[0] : ''}"
+                />
+              </label>
+              <label>
+                <span>网站名称 <em>*</em></span>
+                <input
+                  name="displayName"
+                  required
+                  th:value="${!#lists.isEmpty(param.field) and param.field[0] == 'displayName' ? param.value[0] : ''}"
+                />
+              </label>
+              <label>
+                <span>网站 Logo</span>
+                <input
+                  name="logo"
+                  type="url"
+                  placeholder="https://example.com/logo.png"
+                  th:value="${!#lists.isEmpty(param.field) and param.field[0] == 'logo' ? param.value[0] : ''}"
+                />
+              </label>
+              <label>
+                <span>反链地址</span>
+                <input
+                  name="backlink"
+                  type="url"
+                  th:value="${!#lists.isEmpty(param.field) and param.field[0] == 'backlink' ? param.value[0] : ''}"
+                />
+              </label>
+              <label>
+                <span>网站描述</span>
+                <textarea
+                  name="description"
+                  rows="2"
+                  th:text="${!#lists.isEmpty(param.field) and param.field[0] == 'description' ? param.value[0] : ''}"
+                ></textarea>
+              </label>
+              <label>
+                <span>RSS 地址</span>
+                <textarea
+                  name="feedUrls"
+                  rows="2"
+                  placeholder="每行一个"
+                  th:text="${!#lists.isEmpty(param.field) and param.field[0] == 'feedUrls' ? param.value[0] : ''}"
+                ></textarea>
+              </label>
+              <label>
+                <span>联系邮箱</span>
+                <input
+                  name="email"
+                  type="email"
+                  th:value="${!#lists.isEmpty(param.field) and param.field[0] == 'email' ? param.value[0] : ''}"
+                />
+              </label>
+              <label>
+                <span>验证码 <em>*</em></span>
+                <div class="captcha-box">
+                  <input
+                    name="captchaCode"
+                    required
+                    minlength="5"
+                    maxlength="5"
+                    autocomplete="off"
+                  />
+                  <img
+                    id="link-application-captcha"
+                    src="/links/apply/captcha"
+                    alt="友链申请验证码"
+                    title="点击刷新验证码"
+                    width="160"
+                    height="48"
+                  />
+                </div>
+              </label>
+            </div>
+
+            <button type="submit" class="apply-submit">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+              <span>提交申请</span>
+            </button>
+            <p class="apply-modal-hint">提交后需管理员审核，通过后会出现在本页。</p>
+          </form>
+        </div>
+      </div>
+      </th:block>
+    </section>
+
+    <div class="comment-area" th:if="${haloCommentEnabled}">
+      <halo:comment group="plugin.halo.run" kind="Plugin" th:attr="name=${pluginName}" />
+    </div>
+  </div>
+</include>

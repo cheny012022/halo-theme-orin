@@ -1,0 +1,119 @@
+<include src="layout-plain.html">
+  <template name="head">
+    <title th:text="|${singlePage.spec.title} - ${site.title}|">朋友圈</title>
+    <script type="module" src="./js/friends.ts"></script>
+  </template>
+
+  <div class="friends-page" th:with="feed = ${linkFeedFinder.list({'limit': 20})}">
+    <header class="friends-hero">
+      <p class="friends-eyebrow">FRIENDS</p>
+      <div class="friends-hero-main">
+        <h1 class="page-heading" th:text="${singlePage.spec.title}">朋友圈</h1>
+        <div class="friends-tools">
+          <span class="friends-count">
+            <span th:text="${#lists.size(feed.items)}"></span> 条动态
+          </span>
+          <th:block th:with="randomLinks = ${linkFinder.random(1)}">
+            <a
+              class="friends-random"
+              th:if="${not #lists.isEmpty(randomLinks)}"
+              th:href="@{${randomLinks[0].spec.url}}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="4" />
+                <circle cx="9" cy="9" r="1" />
+                <circle cx="15" cy="15" r="1" />
+                <circle cx="15" cy="9" r="1" />
+                <circle cx="9" cy="15" r="1" />
+              </svg>
+              随机逛逛
+            </a>
+          </th:block>
+        </div>
+      </div>
+      <p class="friends-subtitle">来自友链网站的最新文章与近况，像一条缓慢流动的时间线。</p>
+    </header>
+
+    <div class="friends-timeline" id="friends-timeline" th:if="${not #lists.isEmpty(feed.items)}">
+      <th:block
+        th:each="item, stat : ${feed.items}"
+        th:with="itemDay = ${#temporals.format(item.publishedAt, 'yyyy-MM-dd')}"
+      >
+        <div
+          class="friends-day"
+          th:if="${stat.index == 0 or #temporals.format(feed.items[stat.index - 1].publishedAt, 'yyyy-MM-dd') != itemDay}"
+        >
+          <span class="friends-day-dot" aria-hidden="true"></span>
+          <time class="friends-day-label" th:text="${itemDay}"></time>
+        </div>
+        <article class="friend-post">
+          <header class="friend-post-head">
+            <span
+              class="friend-avatar"
+              th:classappend="${#strings.isEmpty(item.authorLogo) ? 'is-fallback' : ''}"
+            >
+              <img
+                th:if="${not #strings.isEmpty(item.authorLogo)}"
+                th:src="${item.authorLogo}"
+                alt=""
+                loading="lazy"
+              />
+              <span
+                th:unless="${not #strings.isEmpty(item.authorLogo)}"
+                th:text="${#strings.substring(#strings.isEmpty(item.author) ? '友' : item.author, 0, 1)}"
+              ></span>
+            </span>
+            <div class="friend-post-meta">
+              <a
+                class="friend-author"
+                th:href="@{${#strings.isEmpty(item.authorUrl) ? item.url : item.authorUrl}}"
+                target="_blank"
+                rel="noopener noreferrer"
+                th:text="${#strings.isEmpty(item.author) ? '友链' : item.author}"
+              ></a>
+              <time
+                class="friend-time"
+                th:text="${#temporals.format(item.publishedAt, 'HH:mm')}"
+              ></time>
+            </div>
+          </header>
+          <a
+            class="friend-post-title"
+            th:href="@{${item.url}}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span th:text="${#strings.isEmpty(item.title) ? item.url : item.title}"></span>
+            <svg class="friend-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 4h6v6" />
+              <path d="M20 4 11 13" />
+              <path d="M18 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5" />
+            </svg>
+          </a>
+          <p
+            class="friend-post-summary"
+            th:if="${not #strings.isEmpty(item.summary)}"
+            th:text="${item.summary}"
+          ></p>
+        </article>
+      </th:block>
+    </div>
+
+    <p class="empty" th:if="${#lists.isEmpty(feed.items)}">
+      还没有订阅到友链动态。请在后台「链接」中为友链配置 RSS 地址，并开启朋友圈的公开访问。
+    </p>
+
+    <div class="friends-more" th:if="${feed.hasNext}">
+      <button
+        type="button"
+        class="friends-more-btn"
+        id="friends-more"
+        th:attr="data-next-published=${feed.nextBeforePublishedAt},data-next-id=${feed.nextBeforeId}"
+      >
+        加载更多
+      </button>
+    </div>
+  </div>
+</include>

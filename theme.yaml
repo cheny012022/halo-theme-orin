@@ -1,0 +1,33 @@
+apiVersion: theme.halo.run/v1alpha1
+kind: Theme
+metadata:
+  name: orin
+spec:
+  displayName: Orin · 橙隅
+  author:
+    name: 小橙同学
+    website: https://oraseen.com/
+  description: 橙隅，一方安静的文字角落。
+  logo: https://cdn.anorange.icu/halo/orin.png
+  homepage: https://oraseen.com/
+  settingName: "orin-setting"
+  configMapName: "orin-configMap"
+  version: 1.0.0
+  requires: ">=2.26.0"
+  customTemplates:
+    page:
+      - name: 关于页
+        description: 含标题、标签、正文、十年之约、站点数据与联系方式
+        file: page_about.html
+      - name: 朋友圈
+        description: 以时间线展示友链 RSS 订阅的最新文章与动态
+        file: page_friends.html
+      - name: 足迹
+        description: 纸墨风格的足迹总览，按年份归档，并提供旅行地图入口
+        file: page_footprints.html
+      - name: 留言板
+        description: 留言墙与留言提交，读取本站真实评论渲染为卡片墙
+        file: page_guestbook.html
+  license:
+    - name: "GPL-3.0"
+      url: "https://github.com/oraseen/orin/blob/main/LICENSE"

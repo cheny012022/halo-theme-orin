@@ -1,0 +1,176 @@
+<li class="moment-card">
+  <header class="moment-head">
+    <img
+      class="moment-avatar"
+      th:if="${not #strings.isEmpty(moment.owner?.avatar)}"
+      th:src="${moment.owner.avatar}"
+      th:alt="${moment.owner.displayName}"
+      loading="lazy"
+    />
+    <span
+      class="moment-avatar moment-avatar-fallback"
+      th:unless="${not #strings.isEmpty(moment.owner?.avatar)}"
+      th:text="${#strings.substring(moment.owner?.displayName ?: '匿', 0, 1)}"
+    ></span>
+    <div class="moment-head-text">
+      <span class="moment-owner" th:text="${moment.owner?.displayName ?: '匿名'}"></span>
+      <a
+        class="moment-time"
+        th:href="@{/moments/{name}(name=${moment.metadata.name})}"
+        th:text="${#temporals.format(moment.spec.releaseTime ?: moment.metadata.creationTimestamp, 'yyyy年MM月dd日 HH:mm')}"
+      ></a>
+    </div>
+  </header>
+
+  <div
+    class="moment-body"
+    th:if="${not #strings.isEmpty(moment.spec.content?.html)}"
+    th:utext="${moment.spec.content.html}"
+  ></div>
+
+  <div
+    class="moment-media"
+    th:if="${not #lists.isEmpty(moment.spec.content?.medium)}"
+    th:classappend="${#lists.size(moment.spec.content.medium) == 1 ? 'single' : ''}"
+  >
+    <th:block th:each="item : ${moment.spec.content.medium}">
+      <a
+        class="moment-media-item"
+        th:if="${item.type.name == 'PHOTO'}"
+        th:href="${item.url}"
+        target="_blank"
+        rel="noopener"
+      >
+        <img th:src="${item.url}" alt="" loading="lazy" />
+      </a>
+      <video
+        class="moment-media-video"
+        th:if="${item.type.name == 'VIDEO'}"
+        th:src="${item.url}"
+        controls
+        preload="metadata"
+      ></video>
+      <audio
+        class="moment-media-audio"
+        th:if="${item.type.name == 'AUDIO'}"
+        th:src="${item.url}"
+        controls
+        preload="metadata"
+      ></audio>
+      <a
+        class="moment-link"
+        th:if="${item.type.name == 'POST'}"
+        th:href="${item.url}"
+      >
+        查看关联内容 →
+      </a>
+    </th:block>
+  </div>
+
+  <footer
+    class="moment-foot"
+    th:if="${not #lists.isEmpty(moment.spec.tags) or moment.stats != null}"
+  >
+    <div class="moment-tags" th:if="${not #lists.isEmpty(moment.spec.tags)}">
+      <a
+        class="moment-tag"
+        th:each="tag : ${moment.spec.tags}"
+        th:href="@{/moments(tag=${tag})}"
+        th:text="|# ${tag}|"
+      ></a>
+    </div>
+    <div
+      class="moment-stats"
+      th:if="${moment.stats != null}"
+      th:with="momentUrl = @{/moments/{name}(name=${moment.metadata.name})}"
+    >
+      <button
+        type="button"
+        class="meta-item upvote-button"
+        title="点赞"
+        data-upvote
+        th:attr="data-group='moment.halo.run',data-plural='moments',data-name=${moment.metadata.name}"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20.3 4.7 13a4.4 4.4 0 0 1 6.2-6.2l1.1 1.1 1.1-1.1A4.4 4.4 0 0 1 19.3 13z" />
+        </svg>
+        <span data-upvote-count th:text="${moment.stats.upvote}"></span>
+      </button>
+      <a
+        class="meta-item moment-comment-link"
+        th:href="${momentUrl + '#comments'}"
+        title="评论"
+        data-comment-toggle
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.5 12.2c0 3.9-3.8 7-8.5 7-1 0-2-.1-2.9-.4L4 20.5l1.4-3.6C3.9 15.6 3 14 3 12.2c0-3.9 3.8-7 8.5-7s9 3.1 9 7z" />
+        </svg>
+        <span th:text="${moment.stats.totalComment}"></span>
+        <span class="moment-comment-label">评论</span>
+      </a>
+    </div>
+  </footer>
+
+  <th:block
+    th:if="${showCommentsInline}"
+    th:with="momentComments = ${commentFinder.list({'group': 'moment.halo.run', 'version': 'v1alpha1', 'kind': 'Moment', 'name': moment.metadata.name}, 1, 2)}"
+  >
+    <div class="moment-comment-preview" th:if="${momentComments.total > 0}">
+      <div class="moment-comment-item" th:each="comment : ${momentComments.items}">
+        <img
+          class="moment-comment-avatar"
+          th:if="${not #strings.isEmpty(comment.owner?.avatar)}"
+          th:src="${comment.owner.avatar}"
+          alt=""
+          loading="lazy"
+        />
+        <div class="moment-comment-main">
+          <div class="moment-comment-meta">
+            <span
+              class="moment-comment-owner"
+              th:text="${comment.owner?.displayName ?: '匿名'}"
+            ></span>
+            <time
+              th:text="${#temporals.format(comment.spec.creationTime ?: comment.metadata.creationTimestamp, 'MM-dd HH:mm')}"
+            ></time>
+            <button
+              type="button"
+              class="moment-comment-reply"
+              data-comment-toggle
+              th:attr="data-comment-reply=${comment.metadata.name}"
+            >
+              回复
+            </button>
+          </div>
+          <div class="moment-comment-content" th:utext="${comment.spec.content}"></div>
+        </div>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="moment-comment-more"
+      th:if="${momentComments.total > 2}"
+      data-comment-toggle
+    >
+      <span th:text="|显示更多评论（${momentComments.total}）|"></span>
+    </button>
+
+    <div class="moment-comment-widget" th:if="${haloCommentEnabled}" hidden>
+      <halo:comment
+        group="moment.halo.run"
+        kind="Moment"
+        th:attr="name=${moment.metadata.name}"
+      />
+    </div>
+
+    <button
+      type="button"
+      class="moment-comment-more moment-comment-collapse"
+      data-comment-toggle
+      hidden
+    >
+      收起评论
+    </button>
+  </th:block>
+</li>

@@ -1,0 +1,38 @@
+<th:block th:with="menuName = ${theme.config.nav?.menu_name ?: 'primary'},
+                     menus = ${menuFinder.getByNames({menuName})}">
+  <nav class="site-nav" th:if="${not #lists.isEmpty(menus)}">
+    <ul>
+      <li
+        th:each="item : ${menus[0].menuItems}"
+        th:classappend="${not #lists.isEmpty(item.children) ? 'has-children' : ''}"
+      >
+        <a
+          th:href="@{${item.status.href}}"
+          th:text="${item.status.displayName}"
+          th:target="${item.spec.target?.value}"
+        ></a>
+        <th:block th:if="${not #lists.isEmpty(item.children)}">
+          <button
+            type="button"
+            class="nav-submenu-toggle"
+            aria-label="展开子菜单"
+            aria-haspopup="true"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <ul class="nav-submenu">
+            <li th:each="child : ${item.children}">
+              <a
+                th:href="@{${child.status.href}}"
+                th:text="${child.status.displayName}"
+                th:target="${child.spec.target?.value}"
+              ></a>
+            </li>
+          </ul>
+        </th:block>
+      </li>
+    </ul>
+  </nav>
+</th:block>

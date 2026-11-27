@@ -1,0 +1,17 @@
+<section
+  class="side-widget widget-tags"
+  th:if="${widget.value == 'tags'}"
+  th:with="widgetTags = ${tagFinder.list(1, 12)}"
+>
+  <h2 class="widget-title">标签</h2>
+  <div class="widget-tag-list" th:if="${not #lists.isEmpty(widgetTags.items)}">
+    <a
+      class="widget-tag"
+      th:each="tag : ${widgetTags.items}"
+      th:href="@{${tag.status.permalink}}"
+      th:text="|# ${tag.spec.displayName}|"
+    ></a>
+  </div>
+  <p class="widget-empty" th:if="${#lists.isEmpty(widgetTags.items)}">暂无标签。</p>
+  <a class="widget-more" th:href="@{/tags}">更多 →</a>
+</section>

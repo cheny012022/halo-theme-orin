@@ -1,0 +1,85 @@
+<li
+  class="post-card"
+  th:each="post : ${posts.items}"
+  th:if="${excludePinned != true or post.spec.pinned != true}"
+>
+  <a
+    class="post-cover-link"
+    th:if="${not #strings.isEmpty(post.spec.cover)}"
+    th:href="@{${post.status.permalink}}"
+  >
+    <img class="cover" th:src="${post.spec.cover}" th:alt="${post.spec.title}" loading="lazy" />
+  </a>
+
+  <div class="post-card-body">
+    <h2 class="post-title">
+      <a th:href="@{${post.status.permalink}}" th:text="${post.spec.title}"></a>
+    </h2>
+
+    <div
+      class="post-taxonomy"
+      th:if="${not #lists.isEmpty(post.categories) or not #lists.isEmpty(post.tags)}"
+    >
+      <a
+        class="taxonomy-pill category"
+        th:each="cat : ${post.categories}"
+        th:href="@{${cat.status.permalink}}"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 4h5l2 3h9v13H4z" />
+        </svg>
+        <span th:text="${cat.spec.displayName}"></span>
+      </a>
+      <a
+        class="taxonomy-pill tag"
+        th:each="tag : ${post.tags}"
+        th:href="@{${tag.status.permalink}}"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 4 4 10l7 7 6-6V4z" />
+          <circle cx="14.5" cy="7.5" r="1" />
+        </svg>
+        <span th:text="${tag.spec.displayName}"></span>
+      </a>
+    </div>
+
+    <p class="post-excerpt" th:text="${post.status.excerpt}"></p>
+
+    <div class="post-meta">
+      <span class="meta-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+          <path d="M3.5 9.5h17M8 3.5V6M16 3.5V6" />
+        </svg>
+        <time th:text="${#temporals.format(post.spec.publishTime, 'yyyy-MM-dd')}"></time>
+      </span>
+      <th:block th:if="${post.stats != null}">
+        <span class="meta-item" title="阅读">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+            <circle cx="12" cy="12" r="2.8" />
+          </svg>
+          <span th:text="${post.stats.visit}"></span>
+        </span>
+        <span class="meta-item" title="评论">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.5 12.2c0 3.9-3.8 7-8.5 7-1 0-2-.1-2.9-.4L4 20.5l1.4-3.6C3.9 15.6 3 14 3 12.2c0-3.9 3.8-7 8.5-7s9 3.1 9 7z" />
+          </svg>
+          <span th:text="${post.stats.comment}"></span>
+        </span>
+        <button
+          type="button"
+          class="meta-item upvote-button"
+          title="点赞"
+          data-upvote
+          th:attr="data-group='content.halo.run',data-plural='posts',data-name=${post.metadata.name}"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20.3 4.7 13a4.4 4.4 0 0 1 6.2-6.2l1.1 1.1 1.1-1.1A4.4 4.4 0 0 1 19.3 13z" />
+          </svg>
+          <span data-upvote-count th:text="${post.stats.upvote}"></span>
+        </button>
+      </th:block>
+    </div>
+  </div>
+</li>

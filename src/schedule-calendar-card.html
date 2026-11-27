@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        font-family:
+          "Songti SC", "Noto Serif SC", "Source Han Serif SC", "Source Han Serif CN", SimSun,
+          "STSong", "Times New Roman", serif;
+      }
+      .sc-card {
+        display: grid;
+        grid-template-columns: 3px minmax(0, 1fr);
+        gap: 12px;
+        padding: 14px 16px;
+        border: 1px solid #ddd0b6;
+        border-radius: 8px;
+        background: #fbf7ec;
+      }
+      .sc-card-accent {
+        width: 3px;
+        border-radius: 999px;
+      }
+      .sc-card-body {
+        display: grid;
+        gap: 7px;
+        min-width: 0;
+      }
+      .sc-card-title {
+        color: #3a3126;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.5;
+        letter-spacing: 0.5px;
+        word-break: break-word;
+      }
+      .sc-card-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-width: 0;
+      }
+      .sc-card-pill {
+        display: inline-flex;
+        align-items: center;
+        max-width: 100%;
+        min-width: 0;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: #f0e7d4;
+        color: #6b5f4c;
+        font-size: 12px;
+        line-height: 1.6;
+        word-break: break-word;
+      }
+      .sc-card-pill--block {
+        flex-basis: 100%;
+        border-radius: 6px;
+        white-space: normal;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sc-card">
+      <span class="sc-card-accent" th:style="'background:' + ${color}"></span>
+      <div class="sc-card-body">
+        <div class="sc-card-title" th:text="${title}"></div>
+        <div class="sc-card-meta">
+          <span
+            class="sc-card-pill"
+            th:classappend="${summaryClass}"
+            th:text="${summary}"
+          ></span>
+          <span
+            th:if="${nextOccurrenceLabel}"
+            class="sc-card-pill sc-card-pill--block"
+            th:text="'下一次出现：' + ${nextOccurrenceLabel}"
+          ></span>
+          <span
+            th:if="${sourceLabel}"
+            class="sc-card-pill sc-card-pill--block"
+            th:text="'来源：' + ${sourceLabel}"
+          ></span>
+          <span
+            th:if="${location}"
+            class="sc-card-pill sc-card-pill--block"
+            th:text="'地点：' + ${location}"
+          ></span>
+          <span
+            th:if="${description}"
+            class="sc-card-pill sc-card-pill--block"
+            th:text="'备注：' + ${description}"
+          ></span>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

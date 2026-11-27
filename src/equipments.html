@@ -1,0 +1,20 @@
+<include src="layout-plain.html">
+  <template name="head">
+    <title th:text="|${title} - ${site.title}|">装备</title>
+    <script type="module" src="./js/equipments.ts"></script>
+  </template>
+
+  <div class="equipments-page">
+    <header class="page-hero">
+      <p class="page-hero-eyebrow">EQUIPMENTS</p>
+      <div class="page-hero-main">
+        <h1 class="page-heading">我的装备</h1>
+      </div>
+      <p class="page-hero-subtitle">日常用的、手里拿的、桌上摆的，都收在这里。</p>
+    </header>
+
+    <section class="eq-group">
+      <th:block th:replace="~{plugin:equipment:modules/equipment}"></th:block>
+    </section>
+  </div>
+</include>

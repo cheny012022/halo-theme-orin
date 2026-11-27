@@ -1,0 +1,88 @@
+<include src="layout-plain.html">
+  <template name="head">
+    <title th:text="|${title} - ${site.title}|">日程日历</title>
+    <script type="module" src="./js/schedule-calendar.ts"></script>
+  </template>
+
+  <div class="sc-page">
+    <header class="sc-hero">
+      <p class="sc-eyebrow">SCHEDULE</p>
+      <div class="sc-hero-main">
+        <h1 class="page-heading" th:text="${title}">日程日历</h1>
+        <div class="sc-status" id="sc-status">
+          <span class="sc-status-pill" id="sc-current-status" hidden></span>
+          <span class="sc-status-pill sc-status-pill--next" id="sc-next-status" hidden></span>
+        </div>
+      </div>
+      <p class="sc-subtitle">一周的时间铺在纸上，哪些在忙，哪些留白，一眼看得见。</p>
+    </header>
+
+    <div class="sc-toolbar">
+      <nav class="sc-week-nav" aria-label="周切换">
+        <a
+          class="sc-nav-btn"
+          id="sc-prev-week"
+          th:href="@{/schedule-calendar(start=${view.previousWeekStart})}"
+        >
+          上一周
+        </a>
+        <input
+          class="sc-week-picker"
+          id="sc-week-picker"
+          type="date"
+          th:value="${view.weekStart}"
+          aria-label="选择日期"
+        />
+        <a
+          class="sc-nav-btn"
+          id="sc-next-week"
+          th:href="@{/schedule-calendar(start=${view.nextWeekStart})}"
+        >
+          下一周
+        </a>
+        <a
+          class="sc-nav-btn sc-nav-btn--seal"
+          id="sc-current-week"
+          th:href="@{/schedule-calendar(start=${view.currentWeekStart})}"
+        >
+          回到本周
+        </a>
+        <a class="sc-ics" th:href="@{/schedule-calendar.ics}" title="订阅公开 iCal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="15" rx="3" />
+            <path d="M8 3v4M16 3v4M3.5 10h17" />
+            <path d="M12 13v5M9.6 15.6 12 18l2.4-2.4" />
+          </svg>
+          订阅
+        </a>
+      </nav>
+
+      <div class="sc-view-mode" role="group" aria-label="视图切换">
+        <button type="button" class="sc-view-btn" data-view-mode="calendar">周历</button>
+        <button type="button" class="sc-view-btn" data-view-mode="agenda">清单</button>
+      </div>
+    </div>
+
+    <section class="sc-calendar" id="sc-calendar-view">
+      <div class="sc-calendar-scroller" id="sc-calendar-scroller">
+        <div class="sc-grid">
+          <div class="sc-time-col">
+            <div class="sc-time-head">时间</div>
+            <div class="sc-time-body" id="sc-time-column"></div>
+          </div>
+          <div class="sc-days" id="sc-calendar-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sc-agenda" id="sc-agenda-view" hidden></section>
+
+    <noscript>
+      <p class="empty">请开启 JavaScript 以查看日程日历。</p>
+    </noscript>
+  </div>
+
+  <script th:inline="javascript">
+    window.SCHEDULE_CALENDAR = /*[[${view}]]*/ {};
+  </script>
+</include>
