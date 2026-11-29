@@ -16,84 +16,68 @@ type ScheduleDay = {
 
 type ScheduleSummary = {
   serverTime?: string;
-  current?: { text?: string; busy?: boolean } | null;
+  zoneId?: string;
+  current?: { text?: string; busy?: boolean; titles?: string[] } | null;
   next?: { title?: string; startTime?: string } | null;
 };
 
 type SchedulePayload = {
   weekStart?: string;
+  weekEnd?: string;
+  currentWeekStart?: string;
   previousWeekStart?: string;
   nextWeekStart?: string;
-  currentWeekStart?: string;
   serverTime?: string;
   zoneId?: string;
   days?: ScheduleDay[];
   summary?: ScheduleSummary | null;
+  nextOccurrenceTitle?: string | null;
+  nextOccurrenceStart?: string | null;
 };
 
-type PlacedBlock = ScheduleBlock & {
-  startMinutes: number;
-  endMinutes: number;
-  endLabel: string;
-  top: number;
-  left: string;
-  width: string;
-  height: number;
-  density: "minimal" | "compact" | "full";
-  isSplit: boolean;
+type UpcomingOccurrence = {
+  title?: string;
+  startTime?: string;
+  dayLabel?: string;
+  durationLabel?: string;
+  recurrenceDescription?: string;
+  color?: string;
 };
 
 const payload: SchedulePayload =
   (window as Window & { SCHEDULE_CALENDAR?: SchedulePayload }).SCHEDULE_CALENDAR ?? {};
 
-const HOUR_HEIGHT = 56;
-const TOTAL_HEIGHT = HOUR_HEIGHT * 24;
 const SUMMARY_API = "/apis/api.schedule.calendar.sunny.dev/v1alpha1/summary";
+const UPCOMING_API = "/apis/api.schedule.calendar.sunny.dev/v1alpha1/upcoming?limit=6";
 const FALLBACK_COLOR = "#a23b2a";
 
-const calendarView = document.querySelector<HTMLElement>("#sc-calendar-view");
-const agendaView = document.querySelector<HTMLElement>("#sc-agenda-view");
-const grid = document.querySelector<HTMLElement>("#sc-calendar-grid");
-const timeColumn = document.querySelector<HTMLElement>("#sc-time-column");
-const weekPicker = document.querySelector<HTMLInputElement>("#sc-week-picker");
+const ICON_EMPTY = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M15.5 8.5 9 15"/><path d="M9 8.5 15.5 15"/></svg>`;
+const ICON_DATE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>`;
+const ICON_DURATION = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.4V12l3 1.8"/></svg>`;
+const ICON_REPEAT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 9.5A7 7 0 0 1 17 6.3l2.5 2.7"/><path d="M19.5 4.8v4.2h-4.2"/><path d="M19.5 14.5A7 7 0 0 1 7 17.7l-2.5-2.7"/><path d="M4.5 19.2V15h4.2"/></svg>`;
+
+const weekEl = document.querySelector<HTMLElement>("#sc-week");
+const rangeEl = document.querySelector<HTMLElement>("#sc-range");
 const prevWeekLink = document.querySelector<HTMLAnchorElement>("#sc-prev-week");
 const nextWeekLink = document.querySelector<HTMLAnchorElement>("#sc-next-week");
 const currentWeekLink = document.querySelector<HTMLAnchorElement>("#sc-current-week");
-const currentStatus = document.querySelector<HTMLElement>("#sc-current-status");
-const nextStatus = document.querySelector<HTMLElement>("#sc-next-status");
-const viewButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-view-mode]"));
+const currentCard = document.querySelector<HTMLElement>("#sc-current-card");
+const currentValue = document.querySelector<HTMLElement>("#sc-current-status");
+const currentDesc = document.querySelector<HTMLElement>("#sc-current-desc");
+const nextTitleEl = document.querySelector<HTMLElement>("#sc-next-title");
+const nextDescEl = document.querySelector<HTMLElement>("#sc-next-desc");
+const nextDateEl = document.querySelector<HTMLElement>("#sc-next-date");
+const upcomingGrid = document.querySelector<HTMLElement>("#sc-upcoming");
 
-const searchParams = new URLSearchParams(window.location.search);
-const resolveResponsiveView = (): "calendar" | "agenda" =>
-  window.innerWidth <= 768 ? "agenda" : "calendar";
-let manualViewSelection = searchParams.has("view");
-let currentView: "calendar" | "agenda" =
-  searchParams.get("view") === "agenda"
-    ? "agenda"
-    : manualViewSelection
-      ? "calendar"
-      : resolveResponsiveView();
 let liveSummary: ScheduleSummary | null = payload.summary ?? null;
 let serverNowAnchor = payload.serverTime ? new Date(payload.serverTime) : new Date();
 if (Number.isNaN(serverNowAnchor.getTime())) {
   serverNowAnchor = new Date();
 }
 let clientNowAnchor = Date.now();
-let currentTimeLine: HTMLElement | null = null;
 
-const buildWeekUrl = (start?: string) => {
-  const params = new URLSearchParams(window.location.search);
-  if (start) {
-    params.set("start", start);
-  }
-  if (currentView === "agenda") {
-    params.set("view", currentView);
-  } else {
-    params.delete("view");
-  }
-  const query = params.toString();
-  return `/schedule-calendar${query ? `?${query}` : ""}`;
-};
+const buildWeekUrl = (start?: string) =>
+  start ? `/schedule-calendar?start=${encodeURIComponent(start)}` : "/schedule-calendar";
 
 const toDateKey = (date: Date) => {
   const year = date.getFullYear();
@@ -108,14 +92,6 @@ const zonedDateFormatter = payload.zoneId
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-    })
-  : null;
-const zonedTimeFormatter = payload.zoneId
-  ? new Intl.DateTimeFormat("en-GB", {
-      timeZone: payload.zoneId,
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
     })
   : null;
 
@@ -133,14 +109,6 @@ const toDateKeyInZone = (date: Date) => {
   }
   const parts = partsToRecord(zonedDateFormatter.formatToParts(date));
   return `${parts.year}-${parts.month}-${parts.day}`;
-};
-
-const getClockPartsInZone = (date: Date) => {
-  if (!zonedTimeFormatter) {
-    return { hours: date.getHours(), minutes: date.getMinutes() };
-  }
-  const parts = partsToRecord(zonedTimeFormatter.formatToParts(date));
-  return { hours: Number(parts.hour ?? 0), minutes: Number(parts.minute ?? 0) };
 };
 
 const syncServerClock = (serverTime?: string) => {
@@ -162,7 +130,36 @@ const toMinutes = (value: string) => {
   return (hours || 0) * 60 + (minutes || 0);
 };
 
-const formatCountdownDuration = (target: Date, reference = new Date()) => {
+const parseScheduleTime = (value?: string | null) => {
+  if (!value) {
+    return null;
+  }
+  const normalized = value.includes("T") ? value : value.replace(" ", "T");
+  const parsed = new Date(normalized);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const tint = (color: string | undefined, alpha: number) => {
+  const value = (color ?? "").trim();
+  const hex = value.startsWith("#") ? value.slice(1) : "";
+  const normalized =
+    hex.length === 3
+      ? hex
+          .split("")
+          .map((char) => char + char)
+          .join("")
+      : hex;
+  const parsed = Number.parseInt(normalized, 16);
+  if (normalized.length !== 6 || Number.isNaN(parsed)) {
+    return `rgba(162, 59, 42, ${alpha})`;
+  }
+  const red = (parsed >> 16) & 255;
+  const green = (parsed >> 8) & 255;
+  const blue = parsed & 255;
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+};
+
+const formatCountdownDuration = (target: Date, reference: Date) => {
   const totalMinutes = Math.max(Math.ceil((target.getTime() - reference.getTime()) / 60000), 0);
   const days = Math.floor(totalMinutes / (24 * 60));
   const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
@@ -180,25 +177,159 @@ const formatCountdownDuration = (target: Date, reference = new Date()) => {
   return parts.join("");
 };
 
-const renderStatusSummary = (referenceNow = getServerNow()) => {
-  if (currentStatus) {
-    const current = liveSummary?.current;
-    if (current?.text) {
-      currentStatus.hidden = false;
-      currentStatus.textContent = current.text;
-      currentStatus.classList.toggle("is-busy", Boolean(current.busy));
+const shortWeekday = (dayLabel?: string, date?: string) => {
+  if (dayLabel) {
+    return dayLabel.replace(/^星期/, "周");
+  }
+  if (!date) {
+    return "";
+  }
+  const parsed = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) {
+    return "";
+  }
+  return ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][parsed.getDay()] ?? "";
+};
+
+const blockEndLabel = (block: ScheduleBlock) => {
+  const start = block.start ?? "";
+  const end = block.end ?? "";
+  if (!end) {
+    return "";
+  }
+  return toMinutes(end) <= toMinutes(start) ? "24:00" : end;
+};
+
+const createChip = (block: ScheduleBlock) => {
+  const accent = block.color || FALLBACK_COLOR;
+  const chip = document.createElement("article");
+  chip.className = "sc-chip";
+  chip.style.setProperty("--sc-accent", accent);
+  chip.style.background = tint(accent, 0.14);
+  chip.title = [block.title, `${block.start ?? ""} - ${blockEndLabel(block)}`, block.tooltipMeta]
+    .filter(Boolean)
+    .join(" ");
+
+  const title = document.createElement("span");
+  title.className = "sc-chip-title";
+  title.textContent = block.title ?? "";
+
+  const time = document.createElement("span");
+  time.className = "sc-chip-time";
+  time.textContent = `${block.start ?? ""} - ${blockEndLabel(block)}`;
+
+  chip.append(title, time);
+  return chip;
+};
+
+const markToday = () => {
+  if (!weekEl) {
+    return;
+  }
+  const todayKey = toDateKeyInZone(getServerNow());
+  weekEl.querySelectorAll<HTMLElement>(".sc-day").forEach((column) => {
+    column.classList.toggle("is-today", column.dataset.date === todayKey);
+  });
+};
+
+const updateRange = () => {
+  if (!rangeEl) {
+    return;
+  }
+  const start = payload.weekStart ?? "";
+  const days = payload.days ?? [];
+  const end = payload.weekEnd ?? days[days.length - 1]?.date ?? "";
+  rangeEl.textContent = start && end ? `${start} ~ ${end}` : "本周";
+};
+
+const renderWeek = () => {
+  if (!weekEl) {
+    return;
+  }
+  weekEl.replaceChildren();
+  (payload.days ?? []).forEach((day) => {
+    const column = document.createElement("div");
+    column.className = "sc-day";
+    column.dataset.date = day.date;
+
+    const head = document.createElement("div");
+    head.className = "sc-day-head";
+    const label = document.createElement("strong");
+    label.textContent = shortWeekday(day.dayLabel, day.date);
+    const date = document.createElement("span");
+    date.textContent = day.date.slice(5);
+    head.append(label, date);
+
+    const list = document.createElement("div");
+    list.className = "sc-day-list";
+    const occupied = Array.isArray(day.occupied) ? day.occupied : [];
+    if (occupied.length) {
+      occupied.forEach((block) => list.appendChild(createChip(block)));
     } else {
-      currentStatus.hidden = true;
+      const empty = document.createElement("div");
+      empty.className = "sc-day-empty";
+      empty.setAttribute("role", "img");
+      empty.setAttribute("aria-label", "当天无安排");
+      empty.innerHTML = ICON_EMPTY;
+      list.appendChild(empty);
+    }
+
+    column.append(head, list);
+    weekEl.appendChild(column);
+  });
+  markToday();
+  updateRange();
+};
+
+const renderStatus = (reference: Date) => {
+  const current = liveSummary?.current;
+  if (currentValue) {
+    const busy = Boolean(current?.busy);
+    currentValue.textContent = busy ? "忙碌中" : "空闲中";
+    const dot = document.createElement("span");
+    dot.className = "sc-status-dot";
+    dot.setAttribute("aria-hidden", "true");
+    currentValue.prepend(dot);
+  }
+  if (currentCard) {
+    currentCard.classList.toggle("is-busy", Boolean(current?.busy));
+  }
+  if (currentDesc) {
+    const titles = Array.isArray(current?.titles)
+      ? current.titles.filter((title) => Boolean(title))
+      : [];
+    if (current?.busy) {
+      currentDesc.textContent = titles.length
+        ? `进行中：${titles.slice(0, 2).join("、")}`
+        : "当前有安排在进行";
+    } else {
+      currentDesc.textContent = "当前空闲";
     }
   }
-  if (nextStatus) {
-    const next = liveSummary?.next;
-    const nextStart = next?.startTime ? new Date(next.startTime) : null;
-    if (nextStart && !Number.isNaN(nextStart.getTime()) && nextStart > referenceNow) {
-      nextStatus.hidden = false;
-      nextStatus.textContent = `${formatCountdownDuration(nextStart, referenceNow)}后开始：${next?.title ?? ""}`;
+
+  const next = liveSummary?.next;
+  const nextTitle = next?.title || payload.nextOccurrenceTitle || "";
+  const nextStart = parseScheduleTime(next?.startTime || payload.nextOccurrenceStart);
+  const hasNext = Boolean(nextTitle && nextStart && nextStart > reference);
+  if (nextTitleEl) {
+    nextTitleEl.textContent = hasNext ? nextTitle : "暂无安排";
+  }
+  if (nextDescEl) {
+    nextDescEl.textContent =
+      hasNext && nextStart
+        ? `${formatCountdownDuration(nextStart, reference)}后开始：${nextTitle}`
+        : "接下来暂无待办";
+  }
+  if (nextDateEl) {
+    if (hasNext && nextStart) {
+      const pad = (value: number) => String(value).padStart(2, "0");
+      nextDateEl.hidden = false;
+      nextDateEl.textContent = `${nextStart.getFullYear()}-${pad(nextStart.getMonth() + 1)}-${pad(
+        nextStart.getDate(),
+      )} ${pad(nextStart.getHours())}:${pad(nextStart.getMinutes())}`;
     } else {
-      nextStatus.hidden = true;
+      nextDateEl.hidden = true;
+      nextDateEl.textContent = "";
     }
   }
 };
@@ -212,348 +343,92 @@ const refreshSummary = async () => {
     const nextSummary = (await response.json()) as ScheduleSummary;
     liveSummary = nextSummary;
     syncServerClock(nextSummary.serverTime);
-    renderStatusSummary();
-    updateNowIndicators();
+    renderStatus(getServerNow());
   } catch {
     // 忽略摘要刷新失败，保留上一次状态
   }
 };
 
-const assignColumns = (blocks: ScheduleBlock[]): PlacedBlock[] => {
-  const prepared = blocks.map((block) => {
-    const startMinutes = toMinutes(block.start ?? "00:00");
-    const rawEnd = block.end ?? "00:00";
-    const rawEndMinutes = toMinutes(rawEnd);
-    const endMinutes = rawEndMinutes <= startMinutes ? 24 * 60 : rawEndMinutes;
-    return {
-      ...block,
-      startMinutes,
-      endMinutes,
-      endLabel: rawEndMinutes <= startMinutes && rawEnd === "00:00" ? "24:00" : rawEnd,
-    };
-  });
+const createUpcomingRow = (icon: string, text: string) => {
+  const row = document.createElement("p");
+  row.className = "sc-upcoming-row";
+  row.innerHTML = icon;
+  const label = document.createElement("span");
+  label.textContent = text;
+  row.appendChild(label);
+  return row;
+};
 
-  const groups: typeof prepared[] = [];
-  let currentGroup: typeof prepared = [];
-  let currentGroupEnd = -1;
-  prepared.forEach((block) => {
-    if (!currentGroup.length || block.startMinutes < currentGroupEnd) {
-      currentGroup.push(block);
-      currentGroupEnd = Math.max(currentGroupEnd, block.endMinutes);
+const renderUpcoming = (items: UpcomingOccurrence[]) => {
+  if (!upcomingGrid) {
+    return;
+  }
+  upcomingGrid.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "sc-upcoming-empty";
+    empty.textContent = "接下来暂无即将开始的事项。";
+    upcomingGrid.appendChild(empty);
+    return;
+  }
+  items.forEach((item) => {
+    const accent = item.color || FALLBACK_COLOR;
+    const card = document.createElement("article");
+    card.className = "sc-upcoming-card";
+    card.style.setProperty("--sc-accent", accent);
+
+    const name = document.createElement("h3");
+    name.className = "sc-upcoming-name";
+    name.textContent = item.title ?? "";
+    card.appendChild(name);
+
+    const dateText = [item.dayLabel, item.startTime].filter(Boolean).join(" ");
+    if (dateText) {
+      card.appendChild(createUpcomingRow(ICON_DATE, `日期：${dateText}`));
+    }
+    if (item.durationLabel) {
+      card.appendChild(createUpcomingRow(ICON_DURATION, `时长：${item.durationLabel}`));
+    }
+    if (item.recurrenceDescription) {
+      card.appendChild(createUpcomingRow(ICON_REPEAT, `重复：${item.recurrenceDescription}`));
+    }
+    upcomingGrid.appendChild(card);
+  });
+};
+
+const loadUpcoming = async () => {
+  try {
+    const response = await fetch(UPCOMING_API, { headers: { Accept: "application/json" } });
+    if (!response.ok) {
       return;
     }
-    groups.push(currentGroup);
-    currentGroup = [block];
-    currentGroupEnd = block.endMinutes;
-  });
-  if (currentGroup.length) {
-    groups.push(currentGroup);
+    const items = (await response.json()) as UpcomingOccurrence[];
+    renderUpcoming(Array.isArray(items) ? items : []);
+  } catch {
+    // 忽略即将开始列表加载失败
   }
-
-  return groups.flatMap((group) => {
-    const columns: number[] = [];
-    const placements = group.map((block) => {
-      let columnIndex = 0;
-      while (columnIndex < columns.length && columns[columnIndex] > block.startMinutes) {
-        columnIndex += 1;
-      }
-      if (columnIndex === columns.length) {
-        columns.push(block.endMinutes);
-      } else {
-        columns[columnIndex] = block.endMinutes;
-      }
-      return { block, columnIndex };
-    });
-    const columnCount = Math.max(columns.length, 1);
-    const gap = 6;
-    const width = `calc((100% - ${(columnCount + 1) * gap}px) / ${columnCount})`;
-    return placements.map(({ block, columnIndex }) => {
-      const duration = Math.max(block.endMinutes - block.startMinutes, 30);
-      const height = Math.max((duration / 60) * HOUR_HEIGHT - 6, 26);
-      return {
-        ...block,
-        left: `calc(${gap}px + (${width} + ${gap}px) * ${columnIndex})`,
-        width,
-        height,
-        top: (block.startMinutes / 60) * HOUR_HEIGHT,
-        density: (height < 42 ? "minimal" : height < 76 ? "compact" : "full") as
-          | "minimal"
-          | "compact"
-          | "full",
-        isSplit: columnCount > 1,
-      };
-    });
-  });
 };
 
-const createBlock = (block: PlacedBlock) => {
-  const element = document.createElement("article");
-  element.className = block.isSplit ? "sc-block sc-block--split" : "sc-block";
-  element.title = `${block.title ?? ""} ${block.start ?? ""} - ${block.endLabel}${
-    block.tooltipMeta ? ` ${block.tooltipMeta}` : ""
-  }`;
-  element.style.top = `${block.top}px`;
-  element.style.left = block.left;
-  element.style.width = block.width;
-  element.style.height = `${block.height}px`;
-  element.style.background = block.color || FALLBACK_COLOR;
+if (prevWeekLink) {
+  prevWeekLink.href = buildWeekUrl(payload.previousWeekStart);
+}
+if (nextWeekLink) {
+  nextWeekLink.href = buildWeekUrl(payload.nextWeekStart);
+}
+if (currentWeekLink) {
+  currentWeekLink.href = buildWeekUrl(payload.currentWeekStart);
+}
 
-  const title = document.createElement("div");
-  title.className = "sc-block-title";
-  title.textContent = block.title ?? "";
-  element.appendChild(title);
+syncServerClock(liveSummary?.serverTime);
+renderWeek();
+renderStatus(getServerNow());
+loadUpcoming();
+refreshSummary();
 
-  if (block.density !== "minimal") {
-    const time = document.createElement("div");
-    time.className = "sc-block-time";
-    time.textContent = `${block.start ?? ""} - ${block.endLabel}`;
-    element.appendChild(time);
-  }
-
-  if (block.density === "full" && !block.isSplit) {
-    if (block.durationLabel) {
-      const duration = document.createElement("div");
-      duration.className = "sc-block-meta";
-      duration.textContent = block.durationLabel;
-      element.appendChild(duration);
-    }
-    (Array.isArray(block.metaLines) ? block.metaLines : []).slice(0, 2).forEach((line) => {
-      const meta = document.createElement("div");
-      meta.className = "sc-block-meta";
-      meta.textContent = line;
-      element.appendChild(meta);
-    });
-  }
-
-  return element;
-};
-
-const createAgendaDay = (day: ScheduleDay) => {
-  const occupied = Array.isArray(day.occupied) ? day.occupied : [];
-
-  const section = document.createElement("section");
-  section.className = "sc-agenda-day";
-
-  const header = document.createElement("header");
-  header.className = "sc-agenda-day-head";
-  const heading = document.createElement("div");
-  heading.className = "sc-agenda-day-heading";
-  const dayTitle = document.createElement("strong");
-  dayTitle.textContent = day.dayLabel ?? "";
-  const dayDate = document.createElement("span");
-  dayDate.textContent = day.date;
-  heading.append(dayTitle, dayDate);
-  const dayCount = document.createElement("span");
-  dayCount.className = "sc-agenda-day-count";
-  dayCount.textContent = `${occupied.length} 项`;
-  header.append(heading, dayCount);
-  section.appendChild(header);
-
-  if (!occupied.length) {
-    const empty = document.createElement("div");
-    empty.className = "sc-agenda-day-empty";
-    empty.textContent = "当天暂无事项";
-    section.appendChild(empty);
-    return section;
-  }
-
-  const list = document.createElement("div");
-  list.className = "sc-agenda-day-list";
-  occupied.forEach((block) => {
-    const item = document.createElement("article");
-    item.className = "sc-agenda-card";
-
-    const accent = document.createElement("span");
-    accent.className = "sc-agenda-card-accent";
-    accent.style.background = block.color || FALLBACK_COLOR;
-    accent.setAttribute("aria-hidden", "true");
-
-    const content = document.createElement("div");
-    content.className = "sc-agenda-card-body";
-
-    const title = document.createElement("div");
-    title.className = "sc-agenda-card-title";
-    title.textContent = block.title ?? "";
-    content.appendChild(title);
-
-    const time = document.createElement("div");
-    time.className = "sc-agenda-card-meta";
-    time.textContent = `${block.start ?? ""} - ${block.end ?? ""}${
-      block.durationLabel ? ` · ${block.durationLabel}` : ""
-    }`;
-    content.appendChild(time);
-
-    (Array.isArray(block.metaLines) ? block.metaLines : []).forEach((line) => {
-      const meta = document.createElement("div");
-      meta.className = "sc-agenda-card-meta";
-      meta.textContent = line;
-      content.appendChild(meta);
-    });
-
-    item.append(accent, content);
-    list.appendChild(item);
-  });
-  section.appendChild(list);
-  return section;
-};
-
-const syncViewMode = () => {
-  if (calendarView) {
-    calendarView.hidden = currentView !== "calendar";
-  }
-  if (agendaView) {
-    agendaView.hidden = currentView !== "agenda";
-  }
-  viewButtons.forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.viewMode === currentView);
-  });
-  if (prevWeekLink) {
-    prevWeekLink.href = buildWeekUrl(payload.previousWeekStart);
-  }
-  if (nextWeekLink) {
-    nextWeekLink.href = buildWeekUrl(payload.nextWeekStart);
-  }
-  if (currentWeekLink) {
-    currentWeekLink.href = buildWeekUrl(payload.currentWeekStart);
-  }
-  const params = new URLSearchParams(window.location.search);
-  if (currentView === "agenda") {
-    params.set("view", currentView);
-  } else {
-    params.delete("view");
-  }
-  const query = params.toString();
-  window.history.replaceState(
-    null,
-    "",
-    query ? `${window.location.pathname}?${query}` : window.location.pathname,
-  );
-};
-
-const updateNowIndicators = () => {
-  const now = getServerNow();
-  const todayKey = toDateKeyInZone(now);
-  const today = (payload.days ?? []).find((day) => day.date === todayKey);
-  const clock = getClockPartsInZone(now);
-  const currentMinutes = clock.hours * 60 + clock.minutes;
-
-  renderStatusSummary(now);
-
-  if (!today || !grid) {
-    if (currentTimeLine) {
-      currentTimeLine.hidden = true;
-    }
-    return;
-  }
-
-  const todayBody = grid.querySelector<HTMLElement>(
-    `.sc-day-body[data-date="${todayKey}"]`,
-  );
-  if (!todayBody) {
-    if (currentTimeLine) {
-      currentTimeLine.hidden = true;
-    }
-    return;
-  }
-
-  if (!currentTimeLine || currentTimeLine.parentElement !== todayBody) {
-    currentTimeLine?.remove();
-    currentTimeLine = document.createElement("div");
-    currentTimeLine.className = "sc-now-line";
-    const dot = document.createElement("span");
-    dot.className = "sc-now-line-dot";
-    currentTimeLine.appendChild(dot);
-    todayBody.appendChild(currentTimeLine);
-  }
-
-  currentTimeLine.hidden = false;
-  currentTimeLine.style.top = `${(currentMinutes / 60) * HOUR_HEIGHT}px`;
-};
-
-const render = () => {
-  if (!grid || !agendaView || !timeColumn) {
-    return;
-  }
-
-  Array.from({ length: 24 }, (_, hour) => {
-    const slot = document.createElement("div");
-    slot.className = "sc-time-slot";
-    slot.textContent = `${String(hour).padStart(2, "0")}:00`;
-    timeColumn.appendChild(slot);
-  });
-
-  const days: ScheduleDay[] = (payload.days ?? []).map((day) => ({
-    ...day,
-    occupied: day.occupied ?? [],
-  }));
-
-  days.forEach((day) => {
-    const column = document.createElement("div");
-    column.className = "sc-day";
-    column.dataset.date = day.date;
-
-    const header = document.createElement("header");
-    header.className = "sc-day-head";
-    const headerTitle = document.createElement("strong");
-    headerTitle.textContent = day.dayLabel ?? "";
-    const headerDate = document.createElement("span");
-    headerDate.textContent = day.date;
-    header.append(headerTitle, headerDate);
-
-    const body = document.createElement("div");
-    body.className = "sc-day-body";
-    body.dataset.date = day.date;
-    body.style.height = `${TOTAL_HEIGHT}px`;
-    const lines = document.createElement("div");
-    lines.className = "sc-day-lines";
-    body.appendChild(lines);
-    assignColumns(Array.isArray(day.occupied) ? day.occupied : []).forEach((block) => {
-      body.appendChild(createBlock(block));
-    });
-
-    column.append(header, body);
-    grid.appendChild(column);
-    agendaView.appendChild(createAgendaDay(day));
-  });
-
-  if (weekPicker) {
-    weekPicker.value = payload.weekStart ?? "";
-    weekPicker.addEventListener("change", (event) => {
-      const value = (event.target as HTMLInputElement).value;
-      if (!value) {
-        return;
-      }
-      window.location.href = buildWeekUrl(value);
-    });
-  }
-
-  viewButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      manualViewSelection = true;
-      currentView = button.dataset.viewMode === "agenda" ? "agenda" : "calendar";
-      syncViewMode();
-    });
-  });
-
-  window.addEventListener("resize", () => {
-    if (!manualViewSelection) {
-      const nextView = resolveResponsiveView();
-      if (nextView !== currentView) {
-        currentView = nextView;
-        syncViewMode();
-      }
-    }
-  });
-
-  updateNowIndicators();
-  syncViewMode();
+window.setInterval(() => {
+  renderStatus(getServerNow());
+  markToday();
   refreshSummary();
-  window.setInterval(() => {
-    updateNowIndicators();
-    refreshSummary();
-  }, 60000);
-};
-
-render();
+}, 60000);
 
 export {};

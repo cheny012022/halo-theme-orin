@@ -1,0 +1,187 @@
+<div
+  class="site-console-overlay"
+  data-site-console
+  hidden
+  th:with="
+    consoleComments = ${commentFinder.list(null, 1, 6)},
+    consolePosts = ${postFinder.list({page: 1, size: 5, sort: {'stats.visit,desc'}})},
+    consoleTags = ${tagFinder.list(1, 18)},
+    consoleWeatherProvider = ${theme.config.floating_tools?.weather_provider ?: 'tencent'},
+    consoleWeatherTencentKey = ${theme.config.floating_tools?.weather_tencent_key ?: ''},
+    consoleWeatherUseIpLocation = ${theme.config.floating_tools?.weather_use_ip_location != false},
+    consoleWeatherDefaultAdcode = ${theme.config.floating_tools?.weather_default_adcode ?: ''},
+    consoleWeatherCity = ${theme.config.floating_tools?.weather_city ?: '北京'},
+    consoleWeatherLatitude = ${theme.config.floating_tools?.weather_latitude ?: ''},
+    consoleWeatherLongitude = ${theme.config.floating_tools?.weather_longitude ?: ''},
+    consoleWeatherForecastDays = ${theme.config.floating_tools?.weather_forecast_days != null ? theme.config.floating_tools.weather_forecast_days : 5},
+    consoleWeatherApiUrl = ${theme.config.floating_tools?.weather_api_url ?: 'https://api.open-meteo.com/v1/forecast'},
+    consoleWeatherGeocodingUrl = ${theme.config.floating_tools?.weather_geocoding_url ?: 'https://geocoding-api.open-meteo.com/v1/search'}
+  "
+>
+  <section
+    class="site-console"
+    id="site-console"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="site-console-title"
+  >
+    <header class="site-console-header">
+      <div class="site-console-weather" aria-live="polite">
+        <span class="console-weather-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="32" cy="15" r="7" />
+            <path d="M32 3v4m12 8h-4M41 8l-3 3" />
+            <path d="M13 39a9 9 0 0 1-1-18 12 12 0 0 1 23 4 7 7 0 0 1-1 14H13Z" />
+          </svg>
+        </span>
+        <div class="console-weather-text">
+          <h2 id="site-console-title">
+            <span data-console-weather-city th:text="${consoleWeatherCity}">北京</span>
+            <strong data-console-weather-temp>--°C</strong>
+          </h2>
+          <p>
+            <span data-console-weather-description>正在获取天气…</span>
+            <span class="console-weather-range" data-console-weather-range></span>
+          </p>
+        </div>
+      </div>
+      <button
+        class="site-console-close"
+        type="button"
+        aria-label="关闭控制台"
+        data-console-close
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="site-console-body">
+      <section class="console-comments-section" aria-labelledby="console-comments-title">
+        <div class="console-section-heading">
+          <h3 id="console-comments-title">最新评论</h3>
+          <span th:text="|共 ${consoleComments.total} 条|">共 0 条</span>
+        </div>
+        <div class="console-comment-grid" th:if="${not #lists.isEmpty(consoleComments.items)}">
+          <article
+            class="console-comment"
+            th:each="comment : ${consoleComments.items}"
+            th:with="avatarUrl = ${(comment.owner?.kind == 'Email' and not #strings.isEmpty(comment.spec.owner?.annotations?.get('email-hash'))) ? ('https://weavatar.com/avatar/' + comment.spec.owner.annotations.get('email-hash')) : comment.owner?.avatar}"
+          >
+            <header class="console-comment-author">
+              <img
+                th:if="${not #strings.isEmpty(avatarUrl)}"
+                th:src="${avatarUrl}"
+                th:alt="${comment.owner?.displayName}"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              />
+              <span
+                class="console-comment-avatar-fallback"
+                th:if="${#strings.isEmpty(avatarUrl)}"
+                th:text="${#strings.substring(#strings.isEmpty(comment.owner?.displayName) ? '访' : comment.owner.displayName, 0, 1)}"
+              >访</span>
+              <div>
+                <strong th:text="${!#strings.isEmpty(comment.owner?.displayName) ? comment.owner.displayName : '匿名访客'}">匿名访客</strong>
+                <time th:text="${#strings.substring(comment.metadata.creationTimestamp, 0, 10)}"></time>
+              </div>
+            </header>
+            <div class="console-comment-content" th:utext="${comment.spec.content}"></div>
+            <a
+              class="console-comment-link"
+              th:if="${not #strings.isEmpty(comment.permalink)}"
+              th:href="@{${comment.permalink}}"
+            >查看评论 <span aria-hidden="true">→</span></a>
+          </article>
+        </div>
+        <p class="console-empty" th:if="${#lists.isEmpty(consoleComments.items)}">还没有评论，静待第一条留言。</p>
+      </section>
+
+      <div class="console-columns">
+        <section class="console-panel" aria-labelledby="console-posts-title">
+          <div class="console-section-heading">
+            <h3 id="console-posts-title">最热文章</h3>
+            <span>TOP 5</span>
+          </div>
+          <ol class="console-post-list" th:if="${not #lists.isEmpty(consolePosts.items)}">
+            <li th:each="post, iter : ${consolePosts.items}">
+              <span class="console-post-rank" th:classappend="${iter.index < 3 ? 'is-top' : ''}" th:text="${iter.count}">1</span>
+              <a
+                class="console-post-title"
+                th:href="@{${post.status.permalink}}"
+                th:text="${post.spec.title}"
+                th:title="${post.spec.title}"
+              >文章标题</a>
+              <span class="console-post-views">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+                  <circle cx="12" cy="12" r="2.8" />
+                </svg>
+                <span th:text="${post.stats?.visit ?: 0}">0</span>
+              </span>
+            </li>
+          </ol>
+          <p class="console-empty" th:if="${#lists.isEmpty(consolePosts.items)}">暂无文章。</p>
+        </section>
+
+        <section class="console-panel" aria-labelledby="console-tags-title">
+          <div class="console-section-heading">
+            <h3 id="console-tags-title">标签</h3>
+            <span th:text="|共 ${consoleTags.total} 个|">共 0 个</span>
+          </div>
+          <div class="console-tag-cloud" th:if="${not #lists.isEmpty(consoleTags.items)}">
+            <a
+              th:each="tag : ${consoleTags.items}"
+              th:href="@{${tag.status.permalink}}"
+              th:title="${tag.spec.displayName}"
+            >
+              <span th:text="${tag.spec.displayName}">标签</span>
+              <small th:text="${tag.postCount}">0</small>
+            </a>
+          </div>
+          <p class="console-empty" th:if="${#lists.isEmpty(consoleTags.items)}">暂无标签。</p>
+        </section>
+      </div>
+    </div>
+
+    <footer class="site-console-footer">
+      <a class="console-login" href="/console">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+        </svg>
+        <span>/console 登录</span>
+      </a>
+      <button
+        class="console-theme-toggle theme-toggle"
+        type="button"
+        data-theme-toggle
+        title="切换深浅色"
+        aria-label="切换深浅色"
+      >
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+        </svg>
+      </button>
+    </footer>
+  </section>
+
+  <script th:inline="javascript">
+    window.__ORIN_CONSOLE_WEATHER__ = {
+      provider: /*[[${consoleWeatherProvider}]]*/ "tencent",
+      tencentKey: /*[[${consoleWeatherTencentKey}]]*/ "",
+      useIpLocation: /*[[${consoleWeatherUseIpLocation}]]*/ true,
+      defaultAdcode: /*[[${consoleWeatherDefaultAdcode}]]*/ "",
+      city: /*[[${consoleWeatherCity}]]*/ "北京",
+      latitude: /*[[${consoleWeatherLatitude}]]*/ "",
+      longitude: /*[[${consoleWeatherLongitude}]]*/ "",
+      forecastDays: /*[[${consoleWeatherForecastDays}]]*/ 5,
+      apiUrl: /*[[${consoleWeatherApiUrl}]]*/ "https://api.open-meteo.com/v1/forecast",
+      geocodingUrl: /*[[${consoleWeatherGeocodingUrl}]]*/ "https://geocoding-api.open-meteo.com/v1/search"
+    };
+  </script>
+</div>

@@ -1,0 +1,81 @@
+<th:block
+  th:with="
+    el = ${theme.config.external_link},
+    elEnabled = ${el?.enabled != false},
+    elSeconds = ${el?.auto_redirect_seconds != null ? el.auto_redirect_seconds : 5},
+    elWhitelist = ${el?.whitelist != null ? el.whitelist : ''},
+    elNewTab = ${el?.open_in_new_tab != false},
+    elTip = ${el?.tip_text != null and !#strings.isEmpty(el.tip_text) ? el.tip_text : '您即将访问外部链接，请注意保护个人隐私和信息安全'},
+    elAvatar = ${el?.avatar}
+  "
+>
+  <div class="elm-overlay" id="elm-overlay" hidden data-elm>
+    <div class="elm-dialog" role="dialog" aria-modal="true" aria-labelledby="elm-title">
+      <div class="elm-avatar">
+        <img
+          th:if="${elAvatar != null and !#strings.isEmpty(elAvatar)}"
+          th:src="${elAvatar}"
+          alt=""
+        />
+        <svg
+          th:unless="${elAvatar != null and !#strings.isEmpty(elAvatar)}"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M14 3h7v7" />
+          <path d="M10 14 21 3" />
+          <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
+        </svg>
+      </div>
+
+      <h3 class="elm-title" id="elm-title">即将离开本站</h3>
+      <p class="elm-tip" th:text="${elTip}">
+        您即将访问外部链接，请注意保护个人隐私和信息安全。
+      </p>
+      <div class="elm-host" data-elm-host>example.com</div>
+
+      <div class="elm-url-row">
+        <input
+          class="elm-url"
+          id="elm-url"
+          name="elm-url"
+          type="text"
+          readonly
+          data-elm-url
+          value=""
+        />
+        <button type="button" class="elm-copy" data-elm-copy aria-label="复制链接">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="11" height="11" rx="2" />
+            <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+          </svg>
+          <span data-elm-copy-text>复制</span>
+        </button>
+      </div>
+
+      <div class="elm-progress">
+        <span class="elm-progress-bar" data-elm-progress></span>
+      </div>
+
+      <div class="elm-actions">
+        <button type="button" class="elm-btn elm-back" data-elm-back>返回</button>
+        <button type="button" class="elm-btn elm-continue" data-elm-continue>继续访问</button>
+      </div>
+      <p class="elm-countdown" data-elm-countdown></p>
+    </div>
+  </div>
+
+  <script th:inline="javascript">
+    window.__ORIN_EXT_LINK__ = {
+      enabled: /*[[${elEnabled}]]*/ true,
+      seconds: /*[[${elSeconds}]]*/ 5,
+      whitelist: /*[[${elWhitelist}]]*/ "",
+      newTab: /*[[${elNewTab}]]*/ true
+    };
+  </script>
+</th:block>

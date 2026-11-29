@@ -10,9 +10,11 @@ spec:
   description: 橙隅，一方安静的文字角落。
   logo: https://cdn.anorange.icu/halo/orin.png
   homepage: https://oraseen.com/
+  repo: https://github.com/cheny012022/halo-theme-orin
+  issues: https://github.com/cheny012022/halo-theme-orin/issues
   settingName: "orin-setting"
   configMapName: "orin-configMap"
-  version: 1.0.0
+  version: 1.1.0
   requires: ">=2.26.0"
   customTemplates:
     page:
@@ -28,6 +30,9 @@ spec:
       - name: 留言板
         description: 留言墙与留言提交，读取本站真实评论渲染为卡片墙
         file: page_guestbook.html
+      - name: 数据看板
+        description: 展示站点文章、分类、标签、评论与热门文章等统计图表
+        file: page_chart.html
   license:
     - name: "GPL-3.0"
-      url: "https://github.com/oraseen/orin/blob/main/LICENSE"
+      url: "https://github.com/cheny012022/halo-theme-orin/blob/main/LICENSE"

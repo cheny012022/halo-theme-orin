@@ -1,0 +1,58 @@
+<include src="layout-plain.html">
+  <template name="head">
+    <title th:text="|${singlePage.spec.title} - ${site.title}|">数据看板</title>
+  </template>
+
+  <div class="chart-page">
+    <header class="page-hero">
+      <p class="page-hero-eyebrow">STATISTICS</p>
+      <div class="page-hero-main">
+        <h1 class="page-heading" th:text="${singlePage.spec.title}">数据看板</h1>
+      </div>
+      <p class="page-hero-subtitle">文章、分类、标签与互动，都是这间书房留下的痕迹。</p>
+    </header>
+
+    <section
+      class="chart-section stats-modules"
+      th:with="
+        cfg = ${theme.config.stats_page},
+        chartTypes = ${(cfg?.chart_overview == false ? '' : 'overview,') + (cfg?.chart_tags == false ? '' : 'tags,') + (cfg?.chart_categories == false ? '' : 'categories,') + (cfg?.chart_articles == false ? '' : 'articles,') + (cfg?.chart_monthly_trend == false ? '' : 'monthlyTrend,') + (cfg?.chart_comments == false ? '' : 'comments,') + (cfg?.chart_top_articles == false ? '' : 'topArticles')},
+        trafficType = ${cfg?.traffic_type ?: 'weekly'},
+        umamiType = ${cfg?.umami_type ?: 'weekly'},
+        githubTypes = ${cfg?.github_types ?: 'stats,pin,top-langs,graph'},
+        rawModules = ${cfg?.modules},
+        defaultModules = ${ { {module:'site_charts',title:'站内统计图表'}, {module:'activity',title:'活跃热力图'}, {module:'traffic',title:'流量统计'}, {module:'umami',title:'Umami 流量'}, {module:'github',title:'GitHub 统计'}, {module:'uptime',title:'服务状态'} } },
+        modules = ${(rawModules != null and !#lists.isEmpty(rawModules)) ? rawModules : defaultModules}
+      "
+    >
+      <th:block th:each="item : ${modules}">
+        <section class="stats-module" th:if="${item.module == 'site_charts' and chartTypes != ''}">
+          <h3 class="stats-module-title" th:text="${item.title} ?: '站内统计图表'">站内统计图表</h3>
+          <site-charts th:attr="data-types=${chartTypes}"></site-charts>
+        </section>
+        <section class="stats-module" th:if="${item.module == 'activity'}">
+          <h3 class="stats-module-title" th:text="${item.title} ?: '活跃热力图'">活跃热力图</h3>
+          <activity-statistics></activity-statistics>
+        </section>
+        <section class="stats-module" th:if="${item.module == 'traffic'}">
+          <h3 class="stats-module-title" th:text="${item.title} ?: '流量统计'">流量统计</h3>
+          <traffic-statistics th:attr="data-type=${trafficType}"></traffic-statistics>
+        </section>
+        <section class="stats-module" th:if="${item.module == 'umami'}">
+          <h3 class="stats-module-title" th:text="${item.title} ?: 'Umami 流量'">Umami 流量</h3>
+          <umami-metrics th:attr="data-type=${umamiType}"></umami-metrics>
+        </section>
+        <section class="stats-module" th:if="${item.module == 'github'}">
+          <h3 class="stats-module-title" th:text="${item.title} ?: 'GitHub 统计'">GitHub 统计</h3>
+          <github-statistics th:attr="data-types=${githubTypes}"></github-statistics>
+        </section>
+        <section class="stats-module" th:if="${item.module == 'uptime'}">
+          <h3 class="stats-module-title" th:text="${item.title} ?: '服务状态'">服务状态</h3>
+          <div class="stats-module-uptime"><uptime-statistics></uptime-statistics></div>
+        </section>
+      </th:block>
+    </section>
+
+    <p class="chart-note">图表组件由「数据看板」插件提供，配色已并入主题纸墨体系；在「主题设置 → 数据看板页」中可调整模块显隐与排序。</p>
+  </div>
+</include>

@@ -63,6 +63,23 @@
         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
       </svg>
     </button>
+    <button
+      class="header-action header-console-toggle"
+      type="button"
+      title="控制台"
+      aria-label="打开控制台"
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      aria-controls="site-console"
+      data-console-open
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </svg>
+    </button>
     <th:block th:if="${not #lists.isEmpty(actions)}">
       <a
         class="header-action header-action-icon"
@@ -102,3 +119,5 @@
     <p class="search-hint" data-search-hint>输入关键词后按回车，在站点全部文章中搜索。</p>
   </div>
 </div>
+
+<include src="partials/site-console.html"></include>

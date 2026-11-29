@@ -226,24 +226,11 @@ spec:
             - $formkit: text
               name: url
               label: 链接
-        - $formkit: array
-          name: statuses
-          label: 运行状态
-          help: 可添加多条状态条目；支持在 HTML 字段直接粘贴第三方状态脚本（如 Uptime Kuma）。
-          value: []
-          itemLabels:
-            - type: text
-              label: "$value.name"
-          children:
-            - $formkit: text
-              name: name
-              label: 名称
-            - $formkit: text
-              name: url
-              label: 自定义链接
-            - $formkit: textarea
-              name: html_code
-              label: 自定义 HTML
+        - $formkit: switch
+          name: show_plugin_uptime
+          label: 显示服务状态（数据看板插件）
+          value: false
+          help: 由「数据看板」插件服务端获取 Uptime Kuma 状态，同域请求无跨域报错，显示「所有业务正常 / 部分业务异常 / 全部业务异常」。需先在数据看板插件设置的 uptime 分组里填写状态页地址。
         - $formkit: text
           name: icp
           label: ICP 备案号
@@ -311,4 +298,221 @@ spec:
           name: github
           label: GitHub 地址
           value: ""
+
+    - group: external_link
+      label: 外链跳转
+      formSchema:
+        - $formkit: switch
+          name: enabled
+          label: 启用外链跳转提示
+          value: true
+          help: 开启后点击外部链接时显示跳转提示页面
+        - $formkit: number
+          name: auto_redirect_seconds
+          label: 自动跳转时间（秒）
+          value: 5
+          min: 0
+          help: 设置为 0 则禁用自动跳转
+        - $formkit: textarea
+          name: tip_text
+          label: 自定义提示文本
+          value: 您即将访问外部链接，请注意保护个人隐私和信息安全
+          help: 自定义外链跳转模态框中显示的提示语句
+        - $formkit: attachment
+          name: avatar
+          label: 提示页头像
+          value: ""
+          help: 留空则使用默认图标
+        - $formkit: textarea
+          name: whitelist
+          label: 域名白名单
+          value: ""
+          help: 白名单内的域名不显示跳转提示，直接跳转。每行一个域名，支持通配符如 *.example.com
+        - $formkit: switch
+          name: open_in_new_tab
+          label: 新窗口打开
+          value: true
+
+    - group: floating_tools
+      label: 悬浮工具
+      formSchema:
+        - $formkit: switch
+          name: back_top_enabled
+          label: 显示返回顶部按钮
+          value: true
+          help: 页面向下滚动后显示阅读进度，悬停或聚焦时切换为向上箭头，点击返回顶部。
+        - $formkit: switch
+          name: weather_enabled
+          label: 显示天气按钮
+          value: true
+          help: 在页面右下角显示天气入口，点击展开天气卡片。
+        - $formkit: select
+          name: weather_provider
+          label: 天气数据来源
+          value: tencent
+          options:
+            - label: 腾讯位置服务（推荐，支持 IP 定位）
+              value: tencent
+            - label: Open-Meteo（无需 Key，兜底）
+              value: open-meteo
+          help: 腾讯位置服务可根据访客 IP 自动定位所在城市；需在下方填写 Key。Open-Meteo 无需 Key，仅按配置城市查询，作为不稳定时的兜底。
+        - $formkit: text
+          name: weather_tencent_key
+          label: 腾讯位置服务 Key
+          value: ""
+          help: 前往 https://lbs.qq.com/ 申请「WebService」类型 Key 并填入；建议同时在腾讯控制台为该 Key 配置域名白名单，以防被盗用。
+        - $formkit: switch
+          name: weather_use_ip_location
+          label: 根据访客 IP 自动定位
+          value: true
+          help: 开启后根据访问者 IP 自动确定所在城市并显示当地天气；定位失败或关闭时，回退到下方配置的城市/经纬度。
+        - $formkit: text
+          name: weather_city
+          label: 城市名称
+          value: 北京
+          help: 仅用于显示；查询时优先使用 IP 定位、默认城市编码或自定义经纬度。
+        - $formkit: text
+          name: weather_default_adcode
+          label: 默认城市编码
+          value: "110000"
+          help: 腾讯服务下，IP 定位失败或关闭自动定位时的回退城市行政区划编码，如 110000（北京）、310000（上海）；留空则回退到用城市名称地理编码。
+        - $formkit: text
+          name: weather_latitude
+          label: 纬度（选填）
+          value: ""
+          help: 例如 39.9075；与经度同时填写后优先使用坐标，不再查询城市。
+        - $formkit: text
+          name: weather_longitude
+          label: 经度（选填）
+          value: ""
+          help: 例如 116.39723；需与纬度同时填写。
+        - $formkit: number
+          name: weather_forecast_days
+          label: 预报天数
+          value: 5
+          min: 3
+          max: 7
+          help: 天气卡片显示的未来预报天数，支持 3 至 7 天。
+        - $formkit: number
+          name: weather_cache_minutes
+          label: 缓存时间（分钟）
+          value: 30
+          min: 0
+          help: 数据仅缓存在访客浏览器中，设置为 0 则每次打开重新获取。
+        - $formkit: text
+          name: weather_api_url
+          label: 天气 API 地址（仅 Open-Meteo）
+          value: "https://api.open-meteo.com/v1/forecast"
+          help: 仅在数据来源选择 Open-Meteo 时生效；替换服务时需兼容其参数与返回格式。
+        - $formkit: text
+          name: weather_geocoding_url
+          label: 城市查询 API 地址（仅 Open-Meteo）
+          value: "https://geocoding-api.open-meteo.com/v1/search"
+          help: 仅在数据来源选择 Open-Meteo 时生效，用于把城市名称转换为经纬度；填写自定义坐标后不会调用。
+    - group: stats_page
+      label: 数据看板页
+      formSchema:
+        - $formkit: array
+          name: modules
+          label: 看板模块（拖动排序，删除即隐藏）
+          help: 控制 /stats 页面显示哪些模块及其顺序。依赖「数据看板」插件；未在插件内配置的模块（如 Umami、GitHub、uptime）会显示为空或提示，可在此隐藏。
+          value:
+            - module: site_charts
+              title: 站内数据概览
+            - module: activity
+              title: 活跃热力图
+            - module: traffic
+              title: 流量统计
+            - module: umami
+              title: Umami 流量
+            - module: github
+              title: GitHub 统计
+            - module: uptime
+              title: 服务状态
+          itemLabels:
+            - type: text
+              label: "$value.title"
+          children:
+            - $formkit: select
+              name: module
+              label: 模块
+              options:
+                - label: 站内统计图表
+                  value: site_charts
+                - label: 活跃热力图
+                  value: activity
+                - label: 流量统计（Halo）
+                  value: traffic
+                - label: Umami 流量
+                  value: umami
+                - label: GitHub 统计
+                  value: github
+                - label: 服务状态
+                  value: uptime
+            - $formkit: text
+              name: title
+              label: 自定义标题（留空用默认）
+        - $formkit: switch
+          name: chart_overview
+          label: 站内图表 · 概览卡片
+          value: true
+        - $formkit: switch
+          name: chart_tags
+          label: 站内图表 · 标签分布
+          value: true
+        - $formkit: switch
+          name: chart_categories
+          label: 站内图表 · 分类分布
+          value: true
+        - $formkit: switch
+          name: chart_articles
+          label: 站内图表 · 文章数据
+          value: true
+        - $formkit: switch
+          name: chart_monthly_trend
+          label: 站内图表 · 月度创作趋势
+          value: true
+        - $formkit: switch
+          name: chart_comments
+          label: 站内图表 · 评论活跃榜
+          value: true
+        - $formkit: switch
+          name: chart_top_articles
+          label: 站内图表 · 热门文章排行
+          value: true
+        - $formkit: select
+          name: traffic_type
+          label: 流量统计周期
+          value: weekly
+          options:
+            - label: 日
+              value: daily
+            - label: 周
+              value: weekly
+            - label: 月
+              value: monthly
+            - label: 季
+              value: quarterly
+            - label: 年
+              value: yearly
+        - $formkit: select
+          name: umami_type
+          label: Umami 统计周期
+          value: weekly
+          options:
+            - label: 日
+              value: daily
+            - label: 周
+              value: weekly
+            - label: 月
+              value: monthly
+            - label: 季
+              value: quarterly
+            - label: 年
+              value: yearly
+        - $formkit: text
+          name: github_types
+          label: GitHub 子项
+          value: "stats,pin,top-langs,graph"
+          help: 「GitHub 统计」模块包含的子项，逗号分隔，可选：stats,pin,top-langs,graph。
 

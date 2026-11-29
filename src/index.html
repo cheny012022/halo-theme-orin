@@ -148,6 +148,12 @@
     th:if="${posts.totalPages > 0}"
     th:with="total = ${posts.totalPages}, current = ${posts.page}"
   >
+    <a class="page-step" th:if="${posts.hasPrevious()}" th:href="@{${posts.prevUrl}}" rel="prev">
+      <span class="chev">‹</span> 上一页
+    </a>
+    <span class="page-step is-disabled" th:unless="${posts.hasPrevious()}">
+      <span class="chev">‹</span> 上一页
+    </span>
     <th:block th:if="${total <= 9}">
       <a
         th:each="i : ${#numbers.sequence(1, total)}"
@@ -181,5 +187,24 @@
     >
       跳转 <span class="chev">»</span>
     </button>
+    <form
+      class="page-jump-form"
+      data-page-jump-form
+      th:attr="data-total-pages=${total}"
+      hidden
+    >
+      <input
+        class="page-jump-input"
+        type="number"
+        name="page"
+        inputmode="numeric"
+        min="1"
+        th:attr="max=${total}"
+        placeholder="#"
+        aria-label="输入要跳转的页码"
+        data-page-jump-input
+      />
+      <button type="submit" class="page-step page-jump-confirm">确定</button>
+    </form>
   </nav>
 </include>

@@ -1,4 +1,6 @@
 import "../css/main.css";
+import { loadWeather, weatherIconHtml } from "./weather";
+import type { WeatherBundle, WeatherConfig } from "./weather";
 
 const HITOKOTO_ENDPOINT = "https://v1.hitokoto.cn/?encode=json&charset=utf-8&c=d&c=i&c=k";
 const UPVOTE_ENDPOINT = "/apis/api.halo.run/v1alpha1/trackers/upvote";
@@ -216,27 +218,63 @@ function initUpvote() {
 }
 
 function initPageJump() {
+  const closeForms = (keep?: HTMLFormElement) => {
+    document.querySelectorAll<HTMLFormElement>("[data-page-jump-form]").forEach((form) => {
+      if (form === keep) return;
+      form.hidden = true;
+      const trigger = form.parentElement?.querySelector<HTMLElement>("[data-page-jump]");
+      if (trigger) trigger.hidden = false;
+    });
+  };
+
   document.addEventListener("click", (event) => {
     const target = event.target as Element | null;
+
     const trigger = target?.closest<HTMLElement>("[data-page-jump]");
-    if (!trigger || trigger.classList.contains("is-disabled")) {
+    if (trigger) {
+      if (trigger.classList.contains("is-disabled")) return;
+      const form = trigger.parentElement?.querySelector<HTMLFormElement>("[data-page-jump-form]");
+      if (!form) return;
+      closeForms(form);
+      trigger.hidden = true;
+      form.hidden = false;
+      const input = form.querySelector<HTMLInputElement>("[data-page-jump-input]");
+      input?.focus();
+      input?.select();
       return;
     }
 
-    const total = Number.parseInt(trigger.dataset.totalPages ?? "0", 10);
-    if (!Number.isFinite(total) || total <= 1) {
-      return;
+    if (!target?.closest("[data-page-jump-form]")) {
+      closeForms();
     }
+  });
 
-    const input = window.prompt(`请输入要跳转的页码（1-${total}）`);
-    if (!input) {
+  document.addEventListener("input", (event) => {
+    const input = event.target as Element | null;
+    input?.closest("[data-page-jump-input]")?.classList.remove("is-invalid");
+  });
+
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches("[data-page-jump-form]")) {
       return;
     }
-    const page = Number.parseInt(input, 10);
+    event.preventDefault();
+
+    const total = Number.parseInt(form.dataset.totalPages ?? "0", 10);
+    const input = form.querySelector<HTMLInputElement>("[data-page-jump-input]");
+    const page = Number.parseInt(input?.value ?? "", 10);
+    if (!Number.isFinite(total) || total <= 1) return;
     if (!Number.isFinite(page) || page < 1 || page > total) {
+      input?.classList.add("is-invalid");
+      input?.focus();
       return;
     }
     window.location.href = page === 1 ? "/" : `/page/${page}`;
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeForms();
   });
 }
 
@@ -420,6 +458,699 @@ function initHeaderSearch() {
   });
 }
 
+/* ---------- 全站控制台 ---------- */
+function initSiteConsole() {
+  const overlay = document.querySelector<HTMLElement>("[data-site-console]");
+  const openButton = document.querySelector<HTMLButtonElement>("[data-console-open]");
+  if (!overlay || !openButton) {
+    return;
+  }
+  const closeButton = overlay.querySelector<HTMLButtonElement>("[data-console-close]");
+  let lastFocused: HTMLElement | null = null;
+
+  const open = () => {
+    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : openButton;
+    overlay.hidden = false;
+    document.body.classList.add("console-open");
+    openButton.setAttribute("aria-expanded", "true");
+    closeButton?.focus();
+  };
+
+  const close = () => {
+    if (overlay.hidden) {
+      return;
+    }
+    overlay.hidden = true;
+    document.body.classList.remove("console-open");
+    openButton.setAttribute("aria-expanded", "false");
+    (lastFocused || openButton).focus();
+  };
+
+  openButton.addEventListener("click", open);
+  closeButton?.addEventListener("click", close);
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) {
+      close();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (overlay.hidden) {
+      return;
+    }
+    if (event.key === "Escape") {
+      close();
+      return;
+    }
+    if (event.key !== "Tab") {
+      return;
+    }
+    const focusable = Array.from(
+      overlay.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
+    ).filter((element) => element.offsetParent !== null);
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!first || !last) {
+      return;
+    }
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+}
+
+/* ---------- 控制台页头天气：与悬浮工具共用天气服务 ---------- */
+function initConsoleWeather() {
+  const openButton = document.querySelector<HTMLButtonElement>("[data-console-open]");
+  const root = document.querySelector<HTMLElement>(".site-console-weather");
+  if (!openButton || !root) {
+    return;
+  }
+
+  const config = (
+    window as unknown as { __ORIN_CONSOLE_WEATHER__?: WeatherConfig }
+  ).__ORIN_CONSOLE_WEATHER__;
+  if (!config) {
+    return;
+  }
+
+  const cityElement = root.querySelector<HTMLElement>("[data-console-weather-city]");
+  const tempElement = root.querySelector<HTMLElement>("[data-console-weather-temp]");
+  const descriptionElement = root.querySelector<HTMLElement>("[data-console-weather-description]");
+  const rangeElement = root.querySelector<HTMLElement>("[data-console-weather-range]");
+  const iconElement = root.querySelector<HTMLElement>(".console-weather-icon");
+  if (!cityElement || !tempElement || !descriptionElement || !rangeElement) {
+    return;
+  }
+
+  const isNumber = (value: unknown): value is number =>
+    typeof value === "number" && Number.isFinite(value);
+
+  let loaded = false;
+  let loading = false;
+
+  const getUnit = (): "c" | "f" => {
+    try {
+      return localStorage.getItem("orin-weather-unit") === "f" ? "f" : "c";
+    } catch {
+      return "c";
+    }
+  };
+
+  const formatTemperature = (value: unknown): string => {
+    if (!isNumber(value)) return "--";
+    const unit = getUnit();
+    const converted = unit === "f" ? value * 9 / 5 + 32 : value;
+    return `${Math.round(converted)}°${unit.toUpperCase()}`;
+  };
+
+  const load = async () => {
+    if (loaded || loading) {
+      return;
+    }
+    loading = true;
+    descriptionElement.textContent = "正在获取天气…";
+    rangeElement.textContent = "";
+    try {
+      const bundle = await loadWeather(config);
+      const current = bundle.current;
+      if (!current || !isNumber(current.temperature)) {
+        throw new Error("天气数据不完整");
+      }
+      cityElement.textContent = bundle.location;
+      tempElement.textContent = formatTemperature(current.temperature);
+      descriptionElement.textContent = current.weatherText || "天气未知";
+      if (iconElement) {
+        iconElement.innerHTML = weatherIconHtml(bundle, current.isDay !== false);
+      }
+      const minimum = bundle.daily[0]?.tempMin;
+      const maximum = bundle.daily[0]?.tempMax;
+      rangeElement.textContent = isNumber(minimum) && isNumber(maximum)
+        ? `· ${formatTemperature(minimum)} / ${formatTemperature(maximum)}`
+        : "";
+      loaded = true;
+    } catch (error) {
+      tempElement.textContent = "--";
+      descriptionElement.textContent = error instanceof Error && error.message
+        ? error.message
+        : "天气获取失败";
+    } finally {
+      loading = false;
+    }
+  };
+
+  openButton.addEventListener("click", () => void load());
+}
+
+/**
+ * 外链跳转拦截：点击站外链接时弹出提示模态框，支持倒计时自动跳转、复制、白名单绕过。
+ * 配置由模板注入到 window.__ORIN_EXT_LINK__（见 partials/external-link-modal.html）。
+ */
+function initExternalLink() {
+  interface ExtLinkCfg {
+    enabled?: boolean;
+    seconds?: number | string;
+    whitelist?: string;
+    newTab?: boolean;
+  }
+  const cfg: ExtLinkCfg | undefined = (
+    window as unknown as { __ORIN_EXT_LINK__?: ExtLinkCfg }
+  ).__ORIN_EXT_LINK__;
+
+  if (!cfg || cfg.enabled === false) {
+    return;
+  }
+
+  const secondsRaw = Number(cfg.seconds);
+  const seconds =
+    Number.isFinite(secondsRaw) && secondsRaw >= 0 ? Math.floor(secondsRaw) : 5;
+  const newTab = cfg.newTab !== false;
+  const whitelist = String(cfg.whitelist || "")
+    .split(/\r?\n/)
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+
+  const overlay = document.querySelector<HTMLElement>("[data-elm]");
+  if (!overlay) {
+    return;
+  }
+  const hostEl = overlay.querySelector<HTMLElement>("[data-elm-host]");
+  const urlInput = overlay.querySelector<HTMLInputElement>("[data-elm-url]");
+  const copyBtn = overlay.querySelector<HTMLButtonElement>("[data-elm-copy]");
+  const copyText = overlay.querySelector<HTMLElement>("[data-elm-copy-text]");
+  const backBtn = overlay.querySelector<HTMLButtonElement>("[data-elm-back]");
+  const continueBtn = overlay.querySelector<HTMLButtonElement>("[data-elm-continue]");
+  const countdownEl = overlay.querySelector<HTMLElement>("[data-elm-countdown]");
+  const progressEl = overlay.querySelector<HTMLElement>("[data-elm-progress]");
+  if (!hostEl || !urlInput || !continueBtn || !countdownEl) {
+    return;
+  }
+
+  let timer: number | null = null;
+  let pendingUrl = "";
+
+  const isWhitelisted = (host: string): boolean => {
+    const h = host.toLowerCase();
+    return whitelist.some((rule) => {
+      if (rule.startsWith("*.")) {
+        const base = rule.slice(2);
+        return h === base || h.endsWith("." + base);
+      }
+      return h === rule || h.endsWith("." + rule);
+    });
+  };
+
+  const clearTimer = (): void => {
+    if (timer !== null) {
+      window.clearInterval(timer);
+      timer = null;
+    }
+  };
+
+  const close = (): void => {
+    clearTimer();
+    overlay.hidden = true;
+    document.body.classList.remove("elm-open");
+  };
+
+  const go = (): void => {
+    clearTimer();
+    if (!pendingUrl) {
+      return;
+    }
+    if (newTab) {
+      window.open(pendingUrl, "_blank", "noopener,noreferrer");
+    } else {
+      window.location.href = pendingUrl;
+    }
+    overlay.hidden = true;
+    document.body.classList.remove("elm-open");
+  };
+
+  const open = (url: string): void => {
+    pendingUrl = url;
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      window.location.href = url;
+      return;
+    }
+    hostEl.textContent = parsed.host;
+    urlInput.value = url;
+    if (copyText) {
+      copyText.textContent = "复制";
+    }
+    overlay.hidden = false;
+    document.body.classList.add("elm-open");
+
+    clearTimer();
+    let remaining = seconds;
+
+    const updateProgress = (): void => {
+      if (seconds <= 0) {
+        countdownEl.textContent = "";
+        if (progressEl) {
+          progressEl.style.width = "0%";
+        }
+        return;
+      }
+      const pct = (remaining / seconds) * 100;
+      if (progressEl) {
+        progressEl.style.width = `${pct}%`;
+      }
+      countdownEl.textContent = `${remaining} 秒后自动跳转`;
+    };
+
+    updateProgress();
+    if (seconds > 0) {
+      timer = window.setInterval(() => {
+        remaining -= 1;
+        updateProgress();
+        if (remaining <= 0) {
+          go();
+        }
+      }, 1000);
+    }
+  };
+
+  // 全局点击拦截：仅拦截站外 http(s) 链接
+  document.addEventListener("click", (event: MouseEvent) => {
+    if (!overlay.hidden) {
+      // 弹窗已打开时交给按钮自身的监听器处理
+      return;
+    }
+    const target = event.target as Element | null;
+    const anchor = target?.closest<HTMLAnchorElement>("a[href]");
+    if (!anchor) {
+      return;
+    }
+    const href = anchor.getAttribute("href") || "";
+    if (
+      !href ||
+      href.startsWith("#") ||
+      href.startsWith("javascript:") ||
+      href.startsWith("mailto:") ||
+      href.startsWith("tel:")
+    ) {
+      return;
+    }
+    // 允许通过属性显式跳过拦截
+    if (anchor.hasAttribute("data-no-external-redirect")) {
+      return;
+    }
+    // 修饰键或非左键交给浏览器原生行为（新标签打开等）
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+
+    let url: URL;
+    try {
+      url = new URL(anchor.href);
+    } catch {
+      return;
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return;
+    }
+    if (url.host === window.location.host) {
+      return;
+    }
+    if (isWhitelisted(url.hostname)) {
+      return;
+    }
+
+    event.preventDefault();
+    open(anchor.href);
+  });
+
+  continueBtn.addEventListener("click", go);
+  backBtn?.addEventListener("click", close);
+  overlay.addEventListener("click", (event: MouseEvent) => {
+    if (event.target === overlay) {
+      close();
+    }
+  });
+  copyBtn?.addEventListener("click", async () => {
+    if (!pendingUrl) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(pendingUrl);
+      if (copyText) {
+        copyText.textContent = "已复制";
+        window.setTimeout(() => {
+          if (copyText) {
+            copyText.textContent = "复制";
+          }
+        }, 1500);
+      }
+    } catch {
+      urlInput.select();
+      try {
+        document.execCommand("copy");
+      } catch {
+        /* ignore */
+      }
+    }
+  });
+  document.addEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.key === "Escape" && !overlay.hidden) {
+      close();
+    }
+  });
+}
+
+/* ---------- 右下角悬浮工具：阅读进度、返回顶部与天气 ---------- */
+function initFloatingTools() {
+  const scrollButton = document.querySelector<HTMLButtonElement>("[data-fw-scroll]");
+  if (scrollButton) {
+    const progressNumber = scrollButton.querySelector<HTMLElement>("[data-fw-progress-number]");
+    let scheduled = false;
+
+    const updateScrollProgress = () => {
+      scheduled = false;
+      const root = document.documentElement;
+      const maxScroll = Math.max(0, root.scrollHeight - window.innerHeight);
+      const scrollTop = Math.max(0, window.scrollY || root.scrollTop);
+      const percent = maxScroll > 0 ? Math.min(100, Math.round((scrollTop / maxScroll) * 100)) : 0;
+      scrollButton.hidden = maxScroll <= 0 || scrollTop < 120;
+      if (progressNumber) {
+        progressNumber.textContent = String(percent);
+      }
+      scrollButton.setAttribute("aria-label", `返回顶部，当前阅读进度 ${percent}%`);
+    };
+
+    const scheduleUpdate = () => {
+      if (scheduled) {
+        return;
+      }
+      scheduled = true;
+      window.requestAnimationFrame(updateScrollProgress);
+    };
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    scrollButton.addEventListener("click", () => {
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    });
+    updateScrollProgress();
+  }
+
+  const card = document.querySelector<HTMLElement>("[data-fw-weather-card]");
+  const toggle = document.querySelector<HTMLButtonElement>("[data-fw-weather-toggle]");
+  if (!card || !toggle) {
+    return;
+  }
+
+  const config = (
+    window as unknown as { __ORIN_FLOATING_TOOLS__?: { weather?: WeatherConfig } }
+  ).__ORIN_FLOATING_TOOLS__?.weather;
+  if (!config) {
+    return;
+  }
+
+  const forecastDaysRaw = Number(config.forecastDays);
+  const forecastDays = Number.isFinite(forecastDaysRaw)
+    ? Math.min(7, Math.max(1, Math.floor(forecastDaysRaw)))
+    : 5;
+
+  const content = card.querySelector<HTMLElement>("[data-fw-weather-content]");
+  const state = card.querySelector<HTMLElement>("[data-fw-weather-state]");
+  const stateText = card.querySelector<HTMLElement>("[data-fw-weather-state-text]");
+  const retryButton = card.querySelector<HTMLButtonElement>("[data-fw-weather-retry]");
+  const forecastList = card.querySelector<HTMLElement>("[data-fw-forecast]");
+  const sourceLink = card.querySelector<HTMLAnchorElement>("[data-fw-weather-source]");
+  if (!content || !state || !stateText || !retryButton || !forecastList) {
+    return;
+  }
+
+  let unit: "c" | "f" = "c";
+  try {
+    unit = localStorage.getItem("orin-weather-unit") === "f" ? "f" : "c";
+  } catch {
+    // 使用默认摄氏单位
+  }
+  let latest: WeatherBundle | null = null;
+  let loading = false;
+
+  const isNumber = (value: unknown): value is number =>
+    typeof value === "number" && Number.isFinite(value);
+
+  const setText = (selector: string, value: string) => {
+    const element = card.querySelector<HTMLElement>(selector);
+    if (element) {
+      element.textContent = value;
+    }
+  };
+
+  const formatNumber = (value: unknown, digits = 0): string => {
+    if (!isNumber(value)) {
+      return "--";
+    }
+    return String(Number(value.toFixed(digits)));
+  };
+
+  const formatTemperature = (value: unknown): string => {
+    if (!isNumber(value)) {
+      return "--";
+    }
+    const converted = unit === "f" ? value * 9 / 5 + 32 : value;
+    return `${Math.round(converted)}°${unit.toUpperCase()}`;
+  };
+
+  const updateUnitButtons = () => {
+    card.querySelectorAll<HTMLButtonElement>("[data-fw-unit]").forEach((button) => {
+      const active = button.dataset.fwUnit === unit;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  };
+
+  const forecastIconHtml = (bundle: WeatherBundle, day: WeatherBundle["daily"][number]): string => {
+    const fake: WeatherBundle = {
+      ...bundle,
+      current: {
+        ...bundle.current,
+        weatherText: day.weatherText,
+        weatherCode: day.weatherCode,
+      },
+    };
+    return weatherIconHtml(fake, true);
+  };
+
+  const render = (bundle: WeatherBundle) => {
+    const current = bundle.current;
+    const daily = bundle.daily;
+    if (!current) {
+      return;
+    }
+    const today = daily[0];
+
+    setText("[data-fw-weather-city]", bundle.location);
+    setText("[data-fw-current-temp]", formatTemperature(current.temperature));
+    setText("[data-fw-current-text]", current.weatherText || "--");
+    setText(
+      "[data-fw-current-range]",
+      `${formatTemperature(today?.tempMin)} / ${formatTemperature(today?.tempMax)}`,
+    );
+    const currentIcon = card.querySelector<HTMLElement>("[data-fw-current-icon]");
+    if (currentIcon) {
+      currentIcon.innerHTML = weatherIconHtml(bundle, current.isDay !== false);
+    }
+    setText(
+      "[data-fw-humidity]",
+      isNumber(current.humidity) ? `${formatNumber(current.humidity)}%` : "--",
+    );
+    setText("[data-fw-feels]", formatTemperature(current.feelsLike));
+    if (isNumber(current.windSpeed)) {
+      setText("[data-fw-wind]", `${formatNumber(current.windSpeed, 1)} km/h`);
+    } else if (current.windText) {
+      setText("[data-fw-wind]", current.windText);
+    } else {
+      setText("[data-fw-wind]", "--");
+    }
+    const pop = today?.precipitationProbability;
+    setText(
+      "[data-fw-precipitation-probability]",
+      isNumber(pop) ? `${formatNumber(pop)}%` : "--",
+    );
+    const precipitation = today?.precipitation;
+    setText(
+      "[data-fw-precipitation]",
+      isNumber(precipitation) ? `${formatNumber(precipitation, 1)} mm` : "--",
+    );
+    setText("[data-fw-uv]", formatNumber(today?.uvIndex, 1));
+    setText(
+      "[data-fw-visibility]",
+      isNumber(bundle.visibility) ? `${formatNumber(bundle.visibility, 1)} km` : "--",
+    );
+    setText(
+      "[data-fw-pressure]",
+      isNumber(current.pressure) ? `${formatNumber(current.pressure)} hPa` : "--",
+    );
+    setText("[data-fw-forecast-count]", `${Math.min(forecastDays, daily.length)} 天`);
+    setText("[data-fw-weather-updated]", bundle.updatedLabel || "-- 更新");
+    if (sourceLink) {
+      sourceLink.textContent = bundle.sourceLabel;
+      sourceLink.href = bundle.provider === "open-meteo" ? "https://open-meteo.com/" : "https://lbs.qq.com/";
+    }
+
+    const columns = Math.min(forecastDays, daily.length || forecastDays);
+    forecastList.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+    forecastList.replaceChildren();
+    const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+    daily.slice(0, forecastDays).forEach((day, index) => {
+      const item = document.createElement("div");
+      item.className = `fw-forecast-day${index === 0 ? " is-today" : ""}`;
+      const label = document.createElement("span");
+      if (day.date) {
+        const parsed = new Date(`${day.date}T12:00:00`);
+        label.textContent = index === 0 ? "今天" : weekdays[parsed.getDay()] || day.date.slice(5);
+      } else {
+        label.textContent = index === 0 ? "今天" : day.week || `第${index + 1}天`;
+      }
+      const icon = document.createElement("span");
+      icon.className = "fw-forecast-icon";
+      icon.innerHTML = forecastIconHtml(bundle, day);
+      const temperatures = document.createElement("strong");
+      temperatures.textContent = `${formatTemperature(day.tempMax)} / ${formatTemperature(day.tempMin)}`;
+      item.append(label, icon, temperatures);
+      forecastList.append(item);
+    });
+
+    updateUnitButtons();
+    state.hidden = true;
+    retryButton.hidden = true;
+    content.hidden = false;
+  };
+
+  const showState = (message: string, isError: boolean) => {
+    content.hidden = true;
+    state.hidden = false;
+    state.classList.toggle("is-error", isError);
+    stateText.textContent = message;
+    retryButton.hidden = !isError;
+  };
+
+  const loadWeatherCard = async (force = false) => {
+    if (loading) {
+      return;
+    }
+    loading = true;
+    try {
+      showState("正在获取天气…", false);
+      const bundle = await loadWeather(config, { force });
+      latest = bundle;
+      render(bundle);
+    } catch (error) {
+      showState(
+        error instanceof Error && error.message ? error.message : "天气获取失败，请稍后重试",
+        true,
+      );
+    } finally {
+      loading = false;
+    }
+  };
+
+  const setCardOpen = (open: boolean, returnFocus = false) => {
+    card.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.classList.toggle("is-active", open);
+    if (open) {
+      void loadWeatherCard();
+    } else if (returnFocus) {
+      toggle.focus();
+    }
+  };
+
+  toggle.addEventListener("click", () => setCardOpen(Boolean(card.hidden)));
+  card.querySelector<HTMLButtonElement>("[data-fw-weather-close]")?.addEventListener("click", () => {
+    setCardOpen(false, true);
+  });
+  retryButton.addEventListener("click", () => void loadWeatherCard(true));
+  card.querySelectorAll<HTMLButtonElement>("[data-fw-unit]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const nextUnit = button.dataset.fwUnit;
+      if (nextUnit !== "c" && nextUnit !== "f") return;
+      unit = nextUnit;
+      try {
+        localStorage.setItem("orin-weather-unit", unit);
+      } catch {
+        // 忽略不可用的本地存储
+      }
+      updateUnitButtons();
+      if (latest) render(latest);
+    });
+  });
+  document.addEventListener("click", (event) => {
+    if (card.hidden) return;
+    const target = event.target;
+    if (target instanceof Node && !card.contains(target) && !toggle.contains(target)) {
+      setCardOpen(false);
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !card.hidden) {
+      setCardOpen(false, true);
+    }
+  });
+  updateUnitButtons();
+}
+
+const UPTIME_ENDPOINT = "/apis/api.data.statistics.xhhao.com/v1alpha1/uptime/status";
+
+interface UptimeStatusResponse {
+  status?: number;
+  statusPageUrl?: string;
+}
+
+const UPTIME_TEXTS: Record<number, string> = {
+  0: "全部业务异常",
+  1: "所有业务正常",
+  2: "部分业务异常",
+};
+
+/**
+ * 页脚服务状态：直接读取数据看板插件提供的同源接口（服务端代理，无 CORS），
+ * 由主题自行渲染图标 + 文本，不使用插件 Shadow DOM 内的胶囊样式。
+ */
+function initFooterUptime() {
+  const links = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>("[data-footer-uptime]"),
+  );
+  if (!links.length) return;
+
+  const render = (text: string, url?: string) => {
+    links.forEach((link) => {
+      const label = link.querySelector<HTMLElement>(".footer-uptime-label");
+      if (label) label.textContent = text;
+      if (url) {
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
+    });
+  };
+
+  fetch(UPTIME_ENDPOINT, { headers: { Accept: "application/json" } })
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json() as Promise<UptimeStatusResponse>;
+    })
+    .then((data) => {
+      render(
+        UPTIME_TEXTS[Number(data.status)] || "状态未知",
+        data.statusPageUrl || undefined,
+      );
+    })
+    .catch(() => render("状态获取失败"));
+}
+
 initHitokoto();
 initThemeToggle();
 initMomentComments();
@@ -427,3 +1158,8 @@ initUpvote();
 initPageJump();
 initNavSubmenu();
 initHeaderSearch();
+initSiteConsole();
+initConsoleWeather();
+initExternalLink();
+initFloatingTools();
+initFooterUptime();

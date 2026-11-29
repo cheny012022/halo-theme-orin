@@ -10,38 +10,43 @@
       </p>
       <div
         class="footer-line footer-status"
-        th:if="${(theme.config.footer?.statuses != null and not #lists.isEmpty(theme.config.footer.statuses)) or (theme.config.footer?.status_text != null and not #strings.isEmpty(theme.config.footer.status_text))}"
+        th:if="${theme.config.footer?.show_plugin_uptime == true or theme.config.footer?.show_plugin_uptime == 'true'}"
       >
-        <th:block th:if="${theme.config.footer?.statuses != null and not #lists.isEmpty(theme.config.footer.statuses)}">
-          <th:block th:each="entry, entryStat : ${theme.config.footer.statuses}">
-            <th:block th:if="${not (#strings.isEmpty(entry.html_code) and #strings.isEmpty(entry.name))}">
-              <a
-                th:if="${not #strings.isEmpty(entry.url)}"
-                th:href="@{${entry.url}}"
+        <a class="footer-uptime" data-footer-uptime>
+          <svg
+            class="footer-uptime-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 640 640"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <defs>
+              <linearGradient
+                id="orin-uptime-grad"
+                gradientUnits="userSpaceOnUse"
+                gradientTransform="matrix(1 0 0 1 -319.99875 -320.0001577393)"
+                x1="259.78"
+                y1="261.15"
+                x2="463.85"
+                y2="456.49"
               >
-                <th:block th:if="${not #strings.isEmpty(entry.html_code)}" th:utext="${entry.html_code}" />
-                <th:block th:if="${#strings.isEmpty(entry.html_code)}" th:text="${entry.name}" />
-              </a>
-              <th:block th:if="${#strings.isEmpty(entry.url)}">
-                <th:block th:if="${not #strings.isEmpty(entry.html_code)}" th:utext="${entry.html_code}" />
-                <th:block th:if="${#strings.isEmpty(entry.html_code)}" th:text="${entry.name}" />
-              </th:block>
-              <span class="footer-sep" th:if="${not entryStat.last}"> / </span>
-            </th:block>
-          </th:block>
-        </th:block>
-
-        <th:block th:if="${(theme.config.footer?.statuses == null or #lists.isEmpty(theme.config.footer.statuses)) and not #strings.isEmpty(theme.config.footer?.status_text)}">
-          <a
-            th:if="${not #strings.isEmpty(theme.config.footer?.status_url)}"
-            th:href="@{${theme.config.footer.status_url}}"
-            th:utext="${theme.config.footer.status_text}"
-          ></a>
-          <span
-            th:if="${#strings.isEmpty(theme.config.footer?.status_url)}"
-            th:utext="${theme.config.footer.status_text}"
-          ></span>
-        </th:block>
+                <stop stop-color="#5CDD8B"></stop>
+                <stop offset="1" stop-color="#86E6A9"></stop>
+              </linearGradient>
+            </defs>
+            <g transform="translate(320 320)">
+              <path
+                fill="url(#orin-uptime-grad)"
+                stroke="#f2f2f2"
+                stroke-opacity="0.51"
+                stroke-width="200"
+                stroke-linejoin="miter"
+                d="M 170.40125 -84.36016 C 224.09125 38.37984 224.09125 115.33984 170.40125 146.49984 C 89.85125 193.23984 -120.03875 207.48984 -180.45875 135.63984 C -220.73875 87.73984 -220.73875 14.4 -180.45875 -84.36016 C -139.49875 -151.82016 -81.28875 -185.55016 -5.82875 -185.55016 C 69.64125 -185.55016 128.38125 -151.82016 170.40125 -84.36016 Z"
+              ></path>
+            </g>
+          </svg>
+          <span class="footer-uptime-label">检测中…</span>
+        </a>
       </div>
     </div>
 
@@ -70,7 +75,7 @@
       <p class="footer-line footer-powered">
         Powered by <a href="https://halo.run" target="_blank" rel="noopener">Halo</a>
         <span>&amp;</span>
-        <span>Orin</span>
+        <a href="https://github.com/cheny012022/halo-theme-orin" target="_blank" rel="noopener">Orin</a>
       </p>
     </div>
   </div>

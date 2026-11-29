@@ -66,12 +66,25 @@ interface PostMeta {
   avatar: string;
   siteAvatar: string;
 }
+
+function toAbsoluteUrl(path: string, base: string): string {
+  if (!path) {
+    return base || window.location.href;
+  }
+  try {
+    const normalizedBase = base && !base.endsWith("/") ? `${base}/` : base;
+    return new URL(path, normalizedBase || window.location.origin).href;
+  } catch {
+    return path;
+  }
+}
+
 function readPostMeta(): PostMeta {
   const article = document.querySelector<HTMLElement>(".article");
   const data = article?.dataset ?? {};
   return {
     title: data.postTitle ?? document.title,
-    url: data.postUrl ?? location.href,
+    url: toAbsoluteUrl(data.postUrl ?? "", data.siteUrl ?? ""),
     date: data.postDate ?? "",
     site: data.siteTitle ?? "",
     excerpt: data.postExcerpt ?? "",
@@ -470,5 +483,19 @@ async function initRewardButton() {
   button.addEventListener("click", () => openRewardModal(config, showPageLink));
 }
 
+function initLicenseUrl() {
+  const link = document.querySelector<HTMLAnchorElement>(".post-license-url");
+  if (!link) {
+    return;
+  }
+  const { url } = readPostMeta();
+  if (!url) {
+    return;
+  }
+  link.href = url;
+  link.textContent = url;
+}
+
 initSharePoster();
+initLicenseUrl();
 void initRewardButton();

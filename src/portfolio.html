@@ -1,0 +1,176 @@
+<include src="layout-plain.html">
+  <template name="head">
+    <title th:text="|${title} - ${site.title}|">项目集</title>
+    <meta name="description" th:content="${description}" content="集中展示项目作品。" />
+  </template>
+
+  <div class="pf-page">
+    <header class="pf-hero">
+      <p class="pf-eyebrow">PORTFOLIO · 项目集</p>
+      <div class="pf-hero-main">
+        <h1 class="page-heading" th:text="${title}">项目作品集</h1>
+        <span class="pf-count">
+          共 <strong th:text="${totalProjects}">0</strong> 个项目
+        </span>
+      </div>
+      <p class="pf-subtitle" th:text="${description}">集中展示开源项目、产品、插件、工具和其他开发作品。</p>
+    </header>
+
+    <form class="pf-filters" method="get" action="/portfolio" role="search" aria-label="筛选项目">
+      <label class="pf-field">
+        <span>搜索项目</span>
+        <input type="search" name="keyword" th:value="${filters.keyword}" placeholder="输入名称、简介或项目标识" />
+      </label>
+      <label class="pf-field">
+        <span>来源平台</span>
+        <select name="platform">
+          <option value="">全部平台</option>
+          <option
+            th:each="option : ${platformLabels}"
+            th:value="${option.key}"
+            th:text="${option.value}"
+            th:selected="${filters.platform == option.key}"
+          >GitHub</option>
+          <option
+            th:if="${!filters.platform.isEmpty() &amp;&amp; !platformLabels.containsKey(filters.platform)}"
+            th:value="${filters.platform}"
+            th:text="${filters.platform}"
+            selected
+          >其他平台</option>
+        </select>
+      </label>
+      <label class="pf-field">
+        <span>项目类型</span>
+        <select name="type">
+          <option value="">全部类型</option>
+          <option
+            th:each="option : ${typeLabels}"
+            th:value="${option.key}"
+            th:text="${option.value}"
+            th:selected="${filters.type == option.key}"
+          >插件</option>
+          <option
+            th:if="${!filters.type.isEmpty() &amp;&amp; !typeLabels.containsKey(filters.type)}"
+            th:value="${filters.type}"
+            th:text="${filters.type}"
+            selected
+          >其他类型</option>
+        </select>
+      </label>
+      <label class="pf-field">
+        <span>技术栈或标签</span>
+        <input type="text" name="tag" th:value="${filters.tag}" placeholder="例如 Java、Vue、效率工具" />
+      </label>
+      <label class="pf-field">
+        <span>推荐状态</span>
+        <select name="featured">
+          <option value="">全部项目</option>
+          <option value="true" th:selected="${filters.featured == 'true'}">只看推荐</option>
+          <option value="false" th:selected="${filters.featured == 'false'}">非推荐项目</option>
+        </select>
+      </label>
+      <label class="pf-field">
+        <span>排序方式</span>
+        <select name="sort">
+          <option value="priority" th:selected="${filters.sort == 'priority'}">默认排序</option>
+          <option value="recent" th:selected="${filters.sort == 'recent'}">最新收录</option>
+          <option value="updated" th:selected="${filters.sort == 'updated'}">最近更新</option>
+        </select>
+      </label>
+      <input type="hidden" name="size" th:value="${pageSize}" />
+      <div class="pf-filter-actions">
+        <button class="pf-btn pf-btn--primary" type="submit">查找项目</button>
+        <a class="pf-reset" href="/portfolio">重置筛选</a>
+      </div>
+    </form>
+
+    <div class="pf-result-bar" aria-live="polite">
+      <span th:text="|共 ${totalProjects} 个项目|">共 0 个项目</span>
+      <span th:if="${hasFilters}">当前显示符合筛选条件的项目</span>
+    </div>
+
+    <div
+      class="pf-empty"
+      th:if="${projects.items == null || projects.items.isEmpty()}"
+    >
+      <h2
+        th:text="${currentPage > 1 ? '这一页暂无项目' : (hasFilters ? '没有找到匹配的项目' : '暂无公开项目')}"
+      >暂无公开项目</h2>
+      <p th:text="${hasFilters ? '试试其他关键词、平台或标签。' : '新的作品正在准备中，欢迎稍后再来。'}">欢迎稍后再来。</p>
+      <a class="pf-btn" th:if="${currentPage > 1}" th:href="${firstPageUrl}">返回第一页</a>
+      <a class="pf-btn" th:if="${hasFilters}" href="/portfolio">查看全部项目</a>
+    </div>
+
+    <section class="pf-grid" th:if="${projects.items != null &amp;&amp; !projects.items.isEmpty()}">
+      <article class="pf-card" th:each="project : ${projects.items}">
+        <a
+          class="pf-card-cover"
+          th:if="${project.cover != null &amp;&amp; !project.cover.isEmpty()}"
+          th:href="@{'/portfolio/' + ${project.slug}}"
+        >
+          <img th:src="${project.cover}" th:alt="${project.title}" loading="lazy" decoding="async" />
+        </a>
+        <div class="pf-card-meta">
+          <span
+            class="pf-chip"
+            th:text="${project.platform != null ? (platformLabels[project.platform] ?: project.platform) : 'other'}"
+          >other</span>
+          <span
+            class="pf-chip"
+            th:text="${project.type != null ? (typeLabels[project.type] ?: project.type) : 'other'}"
+          >other</span>
+          <span class="pf-chip pf-chip--seal" th:if="${project.featured}">推荐</span>
+        </div>
+        <h2 class="pf-card-title">
+          <a th:href="@{'/portfolio/' + ${project.slug}}" th:text="${project.title}">项目标题</a>
+        </h2>
+        <p class="pf-card-summary" th:text="${project.summary}">项目摘要</p>
+        <div class="pf-tags" th:if="${project.techStacks != null &amp;&amp; !project.techStacks.isEmpty()}">
+          <a
+            class="pf-chip"
+            th:each="stack : ${project.techStacks}"
+            th:text="${stack}"
+            th:href="@{/portfolio(tag=${stack})}"
+            th:aria-label="|查看使用 ${stack} 的项目|"
+          >Java</a>
+        </div>
+        <div class="pf-tags" th:if="${project.tags != null &amp;&amp; !project.tags.isEmpty()}">
+          <a
+            class="pf-chip"
+            th:each="tag : ${project.tags}"
+            th:text="|# ${tag}|"
+            th:href="@{/portfolio(tag=${tag})}"
+          ># 工具</a>
+        </div>
+        <div class="pf-card-meta" th:if="${project.repository != null}" aria-label="仓库快照">
+          <span class="pf-chip" th:text="|${project.repository.stars} Stars|">0 Stars</span>
+          <span class="pf-chip" th:text="|${project.repository.forks} Forks|">0 Forks</span>
+          <span class="pf-chip" th:if="${project.repository.archived}">已归档</span>
+        </div>
+        <div class="pf-card-footer">
+          <a th:href="@{'/portfolio/' + ${project.slug}}">详情</a>
+          <a
+            th:if="${project.repoUrl != null &amp;&amp; !project.repoUrl.isEmpty()}"
+            th:href="${project.repoUrl}"
+            target="_blank"
+            rel="noopener"
+          >仓库</a>
+          <a
+            th:if="${project.demoUrl != null &amp;&amp; !project.demoUrl.isEmpty()}"
+            th:href="${project.demoUrl}"
+            target="_blank"
+            rel="noopener"
+          >演示</a>
+        </div>
+      </article>
+    </section>
+
+    <nav class="pf-pagination" th:if="${totalPages > 1 || currentPage > 1}" aria-label="项目分页">
+      <a class="pf-btn" th:if="${!previousPageUrl.isEmpty()}" th:href="${previousPageUrl}" rel="prev">上一页</a>
+      <span class="pf-btn pf-btn--disabled" th:if="${previousPageUrl.isEmpty()}" aria-disabled="true">上一页</span>
+      <span class="pf-page-info" th:text="|第 ${currentPage} 页 / 共 ${totalPages} 页|" aria-current="page">第 1 页</span>
+      <a class="pf-btn" th:if="${!nextPageUrl.isEmpty()}" th:href="${nextPageUrl}" rel="next">下一页</a>
+      <span class="pf-btn pf-btn--disabled" th:if="${nextPageUrl.isEmpty()}" aria-disabled="true">下一页</span>
+    </nav>
+  </div>
+</include>

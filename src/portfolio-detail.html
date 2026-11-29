@@ -1,0 +1,112 @@
+<include src="layout-plain.html">
+  <template name="head">
+    <title th:text="|${project.title} - ${site.title}|">项目详情</title>
+    <meta name="description" th:content="${description}" content="项目详情" />
+  </template>
+
+  <div class="pf-detail">
+    <a class="pf-back" href="/portfolio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14.5 5.5 8 12l6.5 6.5" />
+      </svg>
+      返回项目列表
+    </a>
+
+    <article class="pf-article">
+      <img
+        class="pf-cover"
+        th:if="${project.cover != null &amp;&amp; !project.cover.isEmpty()}"
+        th:src="${project.cover}"
+        th:alt="${project.title}"
+      />
+
+      <div class="pf-meta">
+        <span
+          class="pf-chip"
+          th:text="${project.platform != null ? (platformLabels[project.platform] ?: project.platform) : 'other'}"
+        >other</span>
+        <span
+          class="pf-chip"
+          th:text="${project.type != null ? (typeLabels[project.type] ?: project.type) : 'other'}"
+        >other</span>
+        <span class="pf-chip pf-chip--seal" th:if="${project.featured}">推荐</span>
+      </div>
+
+      <h1 class="page-heading pf-detail-title" th:text="${project.title}">项目标题</h1>
+      <p class="pf-summary" th:text="${project.summary}">项目摘要</p>
+
+      <div class="pf-tags" th:if="${project.techStacks != null &amp;&amp; !project.techStacks.isEmpty()}">
+        <a
+          class="pf-chip"
+          th:each="stack : ${project.techStacks}"
+          th:text="${stack}"
+          th:href="@{/portfolio(tag=${stack})}"
+        >Java</a>
+      </div>
+      <div class="pf-tags" th:if="${project.tags != null &amp;&amp; !project.tags.isEmpty()}">
+        <a
+          class="pf-chip"
+          th:each="tag : ${project.tags}"
+          th:text="|# ${tag}|"
+          th:href="@{/portfolio(tag=${tag})}"
+        ># 工具</a>
+      </div>
+
+      <div class="pf-actions" th:if="${(project.repoUrl != null &amp;&amp; !project.repoUrl.isEmpty()) || (project.demoUrl != null &amp;&amp; !project.demoUrl.isEmpty()) || (project.docsUrl != null &amp;&amp; !project.docsUrl.isEmpty())}">
+        <a
+          class="pf-btn pf-btn--primary"
+          th:if="${project.repoUrl != null &amp;&amp; !project.repoUrl.isEmpty()}"
+          th:href="${project.repoUrl}"
+          target="_blank"
+          rel="noopener"
+        >查看仓库</a>
+        <a
+          class="pf-btn"
+          th:if="${project.demoUrl != null &amp;&amp; !project.demoUrl.isEmpty()}"
+          th:href="${project.demoUrl}"
+          target="_blank"
+          rel="noopener"
+        >在线演示</a>
+        <a
+          class="pf-btn"
+          th:if="${project.docsUrl != null &amp;&amp; !project.docsUrl.isEmpty()}"
+          th:href="${project.docsUrl}"
+          target="_blank"
+          rel="noopener"
+        >项目文档</a>
+      </div>
+
+      <section class="pf-repo" th:if="${project.repository != null}" aria-label="仓库信息">
+        <h2>仓库信息</h2>
+        <dl>
+          <div>
+            <dt>关注</dt>
+            <dd th:text="|${project.repository.stars} Stars / ${project.repository.forks} Forks|">0 Stars / 0 Forks</dd>
+          </div>
+          <div>
+            <dt>维护状态</dt>
+            <dd th:text="${project.repository.archived ? '已归档' : '未归档'}">未归档</dd>
+          </div>
+          <div th:if="${project.repository.language != null}">
+            <dt>主要语言</dt>
+            <dd th:text="${project.repository.language}">Java</dd>
+          </div>
+          <div th:if="${project.repository.license != null}">
+            <dt>开源协议</dt>
+            <dd th:text="${project.repository.license}">MIT</dd>
+          </div>
+          <div th:if="${project.repository.pushedAt != null}">
+            <dt>最近推送</dt>
+            <dd th:text="${project.repository.pushedAt}">—</dd>
+          </div>
+        </dl>
+        <p>
+          以上为同步快照，并非实时数据。
+          <span th:if="${project.repository.syncedAt != null}" th:text="|同步时间：${project.repository.syncedAt}|">同步时间</span>
+        </p>
+      </section>
+
+      <div class="pf-content" th:utext="${projectContentHtml}">项目详情</div>
+    </article>
+  </div>
+</include>

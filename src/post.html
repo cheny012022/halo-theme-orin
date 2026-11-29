@@ -6,7 +6,7 @@
 
   <article
     class="article"
-    th:attr="data-post-title=${post.spec.title},data-post-url=@{${post.status.permalink}},data-post-date=${#temporals.format(post.spec.publishTime, 'yyyy-MM-dd')},data-site-title=${site.title},data-post-excerpt=${post.status.excerpt},data-post-cover=${post.spec.cover ?: 'https://cdn.anorange.icu/halo/background.jpg'},data-post-author=${post.owner != null ? post.owner.displayName : site.title},data-post-avatar=${post.owner != null ? post.owner.avatar : ''},data-site-avatar=${theme.config.sidebar?.avatar ?: site.logo}"
+    th:attr="data-post-title=${post.spec.title},data-post-url=@{${post.status.permalink}},data-site-url=${site.url},data-post-date=${#temporals.format(post.spec.publishTime, 'yyyy-MM-dd')},data-site-title=${site.title},data-post-excerpt=${post.status.excerpt},data-post-cover=${post.spec.cover ?: 'https://cdn.anorange.icu/halo/background.jpg'},data-post-author=${post.owner != null ? post.owner.displayName : site.title},data-post-avatar=${post.owner != null ? post.owner.avatar : ''},data-site-avatar=${theme.config.sidebar?.avatar ?: site.logo}"
   >
     <header class="article-header">
       <h1 class="article-title" th:text="${post.spec.title}"></h1>

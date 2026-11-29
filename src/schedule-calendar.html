@@ -5,77 +5,173 @@
   </template>
 
   <div class="sc-page">
-    <header class="sc-hero">
-      <p class="sc-eyebrow">SCHEDULE</p>
-      <div class="sc-hero-main">
-        <h1 class="page-heading" th:text="${title}">日程日历</h1>
-        <div class="sc-status" id="sc-status">
-          <span class="sc-status-pill" id="sc-current-status" hidden></span>
-          <span class="sc-status-pill sc-status-pill--next" id="sc-next-status" hidden></span>
+    <section class="sc-hero">
+      <div class="sc-hero-head">
+        <div class="sc-hero-intro">
+          <p class="sc-eyebrow">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3.5" y="5" width="17" height="15" rx="3" />
+              <path d="M8 3v4M16 3v4M3.5 10h17" />
+            </svg>
+            SCHEDULE
+          </p>
+          <div class="sc-hero-title">
+            <span class="sc-hero-mark" aria-hidden="true"></span>
+            <h1 class="page-heading" th:text="${title}">日程日历</h1>
+          </div>
+        </div>
+
+        <div class="sc-hero-actions">
+          <span
+            class="sc-range"
+            id="sc-range"
+            th:text="|${view.weekStart} ~ ${view.weekEnd}|"
+          ></span>
+          <a class="sc-ics" th:href="@{/schedule-calendar.ics}" title="订阅公开 iCal">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3.5" y="5" width="17" height="15" rx="3" />
+              <path d="M8 3v4M16 3v4M3.5 10h17" />
+              <path d="M12 13v5M9.6 15.6 12 18l2.4-2.4" />
+            </svg>
+            iCal 订阅
+          </a>
         </div>
       </div>
-      <p class="sc-subtitle">一周的时间铺在纸上，哪些在忙，哪些留白，一眼看得见。</p>
-    </header>
 
-    <div class="sc-toolbar">
-      <nav class="sc-week-nav" aria-label="周切换">
+      <div class="sc-hero-nav">
         <a
-          class="sc-nav-btn"
+          class="sc-nav-circle"
           id="sc-prev-week"
           th:href="@{/schedule-calendar(start=${view.previousWeekStart})}"
+          aria-label="上一周"
         >
-          上一周
-        </a>
-        <input
-          class="sc-week-picker"
-          id="sc-week-picker"
-          type="date"
-          th:value="${view.weekStart}"
-          aria-label="选择日期"
-        />
-        <a
-          class="sc-nav-btn"
-          id="sc-next-week"
-          th:href="@{/schedule-calendar(start=${view.nextWeekStart})}"
-        >
-          下一周
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M14.5 5.5 8 12l6.5 6.5" />
+          </svg>
         </a>
         <a
-          class="sc-nav-btn sc-nav-btn--seal"
+          class="sc-nav-pill"
           id="sc-current-week"
           th:href="@{/schedule-calendar(start=${view.currentWeekStart})}"
         >
           回到本周
         </a>
-        <a class="sc-ics" th:href="@{/schedule-calendar.ics}" title="订阅公开 iCal">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3.5" y="5" width="17" height="15" rx="3" />
-            <path d="M8 3v4M16 3v4M3.5 10h17" />
-            <path d="M12 13v5M9.6 15.6 12 18l2.4-2.4" />
+        <a
+          class="sc-nav-circle"
+          id="sc-next-week"
+          th:href="@{/schedule-calendar(start=${view.nextWeekStart})}"
+          aria-label="下一周"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9.5 5.5 16 12l-6.5 6.5" />
           </svg>
-          订阅
         </a>
-      </nav>
-
-      <div class="sc-view-mode" role="group" aria-label="视图切换">
-        <button type="button" class="sc-view-btn" data-view-mode="calendar">周历</button>
-        <button type="button" class="sc-view-btn" data-view-mode="agenda">清单</button>
-      </div>
-    </div>
-
-    <section class="sc-calendar" id="sc-calendar-view">
-      <div class="sc-calendar-scroller" id="sc-calendar-scroller">
-        <div class="sc-grid">
-          <div class="sc-time-col">
-            <div class="sc-time-head">时间</div>
-            <div class="sc-time-body" id="sc-time-column"></div>
-          </div>
-          <div class="sc-days" id="sc-calendar-grid"></div>
-        </div>
       </div>
     </section>
 
-    <section class="sc-agenda" id="sc-agenda-view" hidden></section>
+    <section class="sc-board">
+      <div class="sc-status">
+        <article class="sc-status-card" id="sc-current-card">
+          <h2 class="sc-status-label">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="m8.4 12.1 2.4 2.4 4.8-5" />
+            </svg>
+            当前状态
+          </h2>
+          <p class="sc-status-value" id="sc-current-status">
+            <span class="sc-status-dot" aria-hidden="true"></span>
+            空闲中
+          </p>
+          <p class="sc-status-desc" id="sc-current-desc">当前空闲</p>
+        </article>
+
+        <article class="sc-status-card sc-status-card--next" id="sc-next-card">
+          <h2 class="sc-status-label">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 7.4V12l3 1.8" />
+            </svg>
+            下一事项
+          </h2>
+          <p class="sc-status-value" id="sc-next-title">暂无安排</p>
+          <p class="sc-status-desc" id="sc-next-desc">接下来暂无待办</p>
+          <p class="sc-status-date" id="sc-next-date" hidden></p>
+        </article>
+      </div>
+
+      <div class="sc-week-scroll">
+        <div class="sc-week" id="sc-week"></div>
+      </div>
+    </section>
+
+    <section class="sc-upcoming">
+      <h2 class="sc-upcoming-title">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="3.5" y="5" width="17" height="15" rx="3" />
+          <path d="M8 3v4M16 3v4M3.5 10h17" />
+          <path d="M8 14h8M8 17h5" />
+        </svg>
+        即将开始
+      </h2>
+      <div class="sc-upcoming-grid" id="sc-upcoming"></div>
+    </section>
 
     <noscript>
       <p class="empty">请开启 JavaScript 以查看日程日历。</p>
